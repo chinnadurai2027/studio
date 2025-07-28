@@ -15,7 +15,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { subDays, isToday, parseISO, format } from 'date-fns';
-import { Alert, AlertDescription } from "../ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 
 
 function calculateStats(cves: CVE[]): CVEStats {
@@ -57,7 +57,7 @@ function calculateStats(cves: CVE[]): CVEStats {
       }
       
       if (cve.cweId && cve.cweId !== 'N/A') {
-        cweCounts[cweId] = (cweCounts[cweId] || 0) + 1;
+        cweCounts[cve.cweId] = (cweCounts[cweId] || 0) + 1;
       }
     });
     
@@ -96,7 +96,7 @@ export function DashboardContent() {
         const pubStartDate = format(startDate, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
         const pubEndDate = format(endDate, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
 
-        const res = await fetch(`/api/nvd?pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}&resultsPerPage=2000`);
+        const res = await fetch(`/api/nvd?pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}`);
 
         if (!res.ok) {
             let errorMsg = `Failed to fetch CVEs: ${res.statusText}`;
@@ -142,7 +142,7 @@ export function DashboardContent() {
       <div className="p-4 md:p-6">
         <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
-            <CardTitle>Error Loading Dashboard</CardTitle>
+            <AlertTitle>Error Loading Dashboard</AlertTitle>
             <AlertDescription>
                 {error}
             </AlertDescription>
