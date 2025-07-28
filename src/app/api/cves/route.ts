@@ -12,11 +12,9 @@ export async function GET(request: Request) {
     const endDate = searchParams.get('endDate');
     
     const cvesCollection = collection(db, 'cves');
-
     let q;
 
     if (startDate && endDate) {
-      // This query is for the reports page
       q = query(
         cvesCollection,
         where('publishedDate', '>=', startDate),
@@ -24,7 +22,6 @@ export async function GET(request: Request) {
         orderBy('publishedDate', 'desc')
       );
     } else {
-      // This is the main query for the dashboard and vulnerability feed
       q = query(cvesCollection, orderBy('publishedDate', 'desc'), limit(pageLimit));
     }
     
@@ -37,6 +34,6 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error("Error fetching CVEs from Firestore:", error);
-    return new NextResponse('Error fetching data from database.', { status: 500 });
+    return new NextResponse(JSON.stringify({ message: 'Error fetching data from database.', error: (error as Error).message }), { status: 500, headers: { 'Content-Type': 'application/json' }});
   }
 }

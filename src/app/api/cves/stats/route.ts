@@ -12,12 +12,11 @@ export async function GET() {
     const cvesCollection = collection(db, 'cves');
     
     // Fetch the last 500 CVEs to perform calculations
-    const allCvesQuery = query(cvesCollection, orderBy('publishedDate', 'desc'), limit(500));
-    const allCvesSnapshot = await getDocs(allCvesQuery);
+    const cvesQuery = query(cvesCollection, orderBy('publishedDate', 'desc'), limit(500));
+    const allCvesSnapshot = await getDocs(cvesQuery);
     const allCves: CVE[] = allCvesSnapshot.docs.map(doc => doc.data() as CVE);
 
     if (allCves.length === 0) {
-        // Handle case where there is no data at all
         return NextResponse.json({
             totalToday: 0,
             criticalThisWeek: 0,
@@ -37,18 +36,18 @@ export async function GET() {
     allCves.forEach(cve => {
       const publishedDate = new Date(cve.publishedDate);
 
-      // --- Total CVEs Today ---
+      // Total CVEs Today
       if (isSameDay(publishedDate, now)) {
         totalToday++;
       }
 
-      // --- Critical This Week ---
+      // Critical This Week
       if (publishedDate >= startOfThisWeek && cve.severity === 'CRITICAL') {
         criticalThisWeek++;
       }
 
-      // --- Product Counts ---
-      if (Array.isArray(cve.affectedProducts)) {
+      // Product Counts
+      if (cve.affectedProducts && Array.isArray(cve.affectedProducts)) {
         cve.affectedProducts.forEach(product => {
           if (product) {
             productCounts[product] = (productCounts[product] || 0) + 1;
@@ -56,7 +55,7 @@ export async function GET() {
         });
       }
       
-      // --- CWE Counts ---
+      // CWE Counts
       if (cve.cweId && typeof cve.cweId === 'string') {
         cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
       }
@@ -80,7 +79,6 @@ export async function GET() {
     return NextResponse.json(stats);
   } catch (error) {
     console.error("Error fetching stats from Firestore:", error);
-    // Ensure we always return a valid JSON response even on error
     const errorResponse = {
       message: 'Error fetching statistics data from database.',
       error: error instanceof Error ? error.message : String(error)
