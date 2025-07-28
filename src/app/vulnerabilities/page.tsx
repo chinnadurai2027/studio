@@ -14,7 +14,7 @@ export default function VulnerabilitiesPage() {
     const fetchCves = async () => {
       try {
         setLoading(true);
-        const res = await fetch('/api/nvd');
+        const res = await fetch('/api/cves');
         const data = await res.json();
         setCves(data.cves);
       } catch (error) {
@@ -31,7 +31,7 @@ export default function VulnerabilitiesPage() {
       <div className="space-y-2 mb-6">
         <h1 className="text-3xl font-bold tracking-tight font-headline">Vulnerability Feed</h1>
         <p className="text-muted-foreground">
-          A real-time feed of the latest vulnerabilities from the National Vulnerability Database.
+          A comprehensive feed of vulnerabilities stored in your database.
         </p>
       </div>
       {loading ? (

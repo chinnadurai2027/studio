@@ -27,28 +27,23 @@ export function DashboardContent() {
         setLoading(true);
         setError(null);
         
-        const cvesRes = await fetch("/api/nvd");
+        const [statsRes, cvesRes] = await Promise.all([
+            fetch('/api/cves/stats'),
+            fetch('/api/cves') 
+        ]);
 
+        if (!statsRes.ok) {
+            throw new Error(`Failed to fetch stats: ${statsRes.statusText}`);
+        }
         if (!cvesRes.ok) {
-          throw new Error(`Failed to fetch CVEs from NVD: ${cvesRes.statusText}`);
+            throw new Error(`Failed to fetch CVEs: ${cvesRes.statusText}`);
         }
 
+        const statsData = await statsRes.json();
         const cvesData = await cvesRes.json();
-        const fetchedCves: CVE[] = cvesData.cves || [];
-        setCves(fetchedCves);
-
-        // Derive simple stats from the fetched data
-        if(fetchedCves.length > 0) {
-            const criticalThisWeek = fetchedCves.filter(c => c.severity === 'CRITICAL').length;
-            setStats({
-                totalToday: fetchedCves.length, // NVD API returns recent CVEs
-                criticalThisWeek,
-                mostAffectedProduct: "N/A", // Cannot be calculated from a small batch
-                mostCommonCwe: "N/A", // Cannot be calculated from a small batch
-            });
-        } else {
-            setStats({ totalToday: 0, criticalThisWeek: 0, mostAffectedProduct: '-', mostCommonCwe: '-' });
-        }
+        
+        setStats(statsData);
+        setCves(cvesData.cves || []);
 
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
@@ -72,7 +67,7 @@ export function DashboardContent() {
     return (
       <div className="p-4 md:p-6 text-center text-red-500">
         <p>Error loading dashboard: {error}</p>
-        <p>Please check your NVD_API_KEY and network connection.</p>
+        <p>This may be due to the database being empty. Please go to the Sync Center to populate it.</p>
       </div>
     );
   }
@@ -105,7 +100,7 @@ export function DashboardContent() {
 
         {cves && cves.length > 0 ? <CveCharts cves={cves} /> : <Card><CardHeader><CardTitle>No Chart Data</CardTitle></CardHeader><CardContent><p>Not enough CVE data to render charts.</p></CardContent></Card>}
 
-        {cves && cves.length > 0 ? <CveTable initialCves={cves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found from NVD.</p></CardContent></Card>}
+        {cves && cves.length > 0 ? <CveTable initialCves={cves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found in the database.</p></CardContent></Card>}
     </div>
   );
 }
