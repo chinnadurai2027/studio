@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -38,7 +39,7 @@ export function DashboardContent() {
         const cvesData = await cvesRes.json();
         
         setStats(statsData);
-        setCves(cvesData.cves);
+        setCves(cvesData.cves || []);
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
         setError(error instanceof Error ? error.message : "An unknown error occurred");
