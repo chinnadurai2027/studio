@@ -10,16 +10,18 @@ export async function GET() {
     const cvesCollection = collection(db, 'cves');
     const today = startOfDay(new Date());
     const lastWeek = subDays(today, 7);
+    const todayISO = today.toISOString();
+    const lastWeekISO = lastWeek.toISOString();
 
     // Total CVEs Today
-    const todayQuery = query(cvesCollection, where('publishedDate', '>=', today.toISOString()));
+    const todayQuery = query(cvesCollection, where('publishedDate', '>=', todayISO));
     const todaySnapshot = await getDocs(todayQuery);
     const totalToday = todaySnapshot.size;
 
     // Critical This Week
     const criticalQuery = query(
       cvesCollection,
-      where('publishedDate', '>=', lastWeek.toISOString()),
+      where('publishedDate', '>=', lastWeekISO),
       where('severity', '==', 'CRITICAL')
     );
     const criticalSnapshot = await getDocs(criticalQuery);
@@ -33,10 +35,9 @@ export async function GET() {
     if (allCves.length > 0) {
         const productCounts: { [key: string]: number } = {};
         allCves.forEach(cve => {
-            // Safely check if affectedProducts exists and is an array
             if (Array.isArray(cve.affectedProducts)) {
                 cve.affectedProducts.forEach(product => {
-                    if (product) { // Ensure product is not null or empty
+                    if (product) {
                         productCounts[product] = (productCounts[product] || 0) + 1;
                     }
                 });
@@ -52,8 +53,7 @@ export async function GET() {
     if (allCves.length > 0) {
         const cweCounts: { [key: string]: number } = {};
         allCves.forEach(cve => {
-            // Safely check if cweId exists
-            if (cve.cweId) {
+            if (cve.cweId && typeof cve.cweId === 'string') {
                 cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
             }
         });
@@ -73,7 +73,6 @@ export async function GET() {
     return NextResponse.json(stats);
   } catch (error) {
     console.error("Error fetching stats from Firestore:", error);
-    // Ensure a proper 500 response is sent on error
     return new NextResponse('Error fetching statistics data from database.', { status: 500 });
   }
 }
