@@ -2,3 +2,4 @@
 import './flows/report-flow';
 import './flows/threat-focus-flow';
 import './flows/predictive-analysis-flow';
+import './flows/remediation-flow';

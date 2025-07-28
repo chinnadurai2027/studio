@@ -1,0 +1,70 @@
+
+'use server';
+
+/**
+ * @fileOverview An AI flow to generate remediation advice and code snippets for a given CVE.
+ *
+ * - generateRemediation - A function that triggers the remediation generation.
+ * - RemediationInput - The input type for the generateRemediation function.
+ * - RemediationOutput - The return type for the generateRemediation function.
+ */
+
+import { ai } from '@/ai/genkit';
+import { z } from 'zod';
+
+const RemediationInputSchema = z.object({
+  cveId: z.string().describe("The Common Vulnerability and Exposures (CVE) identifier, e.g., 'CVE-2024-1002'."),
+  cweId: z.string().describe("The Common Weakness Enumeration (CWE) identifier, e.g., 'CWE-79'."),
+  description: z.string().describe("The detailed description of the vulnerability."),
+});
+export type RemediationInput = z.infer<typeof RemediationInputSchema>;
+
+const RemediationOutputSchema = z.object({
+  explanation: z.string().describe("A clear, concise explanation of the root cause of the vulnerability type (CWE)."),
+  remediation: z.string().describe("A detailed, step-by-step guide on how to fix the vulnerability. This should include code examples where applicable."),
+  codeSnippet: z.optional(z.object({
+    language: z.string().describe("The programming language of the code snippet (e.g., 'javascript', 'python', 'java')."),
+    code: z.string().describe("The example code snippet demonstrating the fix."),
+  })),
+});
+export type RemediationOutput = z.infer<typeof RemediationOutputSchema>;
+
+const remediationPrompt = ai.definePrompt({
+  name: 'remediationPrompt',
+  input: { schema: RemediationInputSchema },
+  output: { schema: RemediationOutputSchema },
+  prompt: `
+    You are a senior cybersecurity engineer and expert code reviewer specializing in vulnerability remediation.
+    Your task is to provide clear, actionable, and secure advice to a developer on how to fix a specific vulnerability.
+
+    Vulnerability Details:
+    - CVE ID: {{cveId}}
+    - CWE ID: {{cweId}}
+    - Description: {{description}}
+
+    Based on the provided information, generate a remediation plan with the following structure:
+    1.  **explanation**: Briefly explain the root cause of this type of weakness (CWE). For example, for 'CWE-89' (SQL Injection), explain how it occurs when user input is not properly sanitized before being included in a database query.
+    2.  **remediation**: Provide a step-by-step guide to fix the vulnerability. Be specific. Instead of saying "sanitize user input," show *how* to do it.
+    3.  **codeSnippet**: If applicable, provide a concise and secure code snippet demonstrating the fix. Choose a common language relevant to the vulnerability (like JavaScript for XSS, or Java/Python for SQLi). If a code snippet isn't relevant, you can omit this field. Ensure the language is specified.
+
+    Focus on best practices. For example, for SQL injection, recommend parameterized queries or prepared statements over manual string escaping. For XSS, recommend using a modern frontend framework's templating system and explicitly encoding output.
+
+    Generate the response now.
+  `,
+});
+
+const generateRemediationFlow = ai.defineFlow(
+  {
+    name: 'generateRemediationFlow',
+    inputSchema: RemediationInputSchema,
+    outputSchema: RemediationOutputSchema,
+  },
+  async (input) => {
+    const { output } = await remediationPrompt(input);
+    return output!;
+  }
+);
+
+export async function generateRemediation(input: RemediationInput): Promise<RemediationOutput> {
+  return generateRemediationFlow(input);
+}
