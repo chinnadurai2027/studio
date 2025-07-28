@@ -156,9 +156,9 @@ export function DashboardContent() {
             let errorMsg = `Failed to fetch CVEs: ${res.statusText}`;
             try {
                 const errorData = await res.json();
-                if(errorData.message.includes('API key')) {
+                if(errorData.message && errorData.message.includes('API key')) {
                   errorMsg = 'The NVD_API_KEY is missing or invalid. Please add it to your environment variables to use the app.';
-                } else {
+                } else if (errorData.message) {
                   errorMsg = errorData.message;
                 }
             } catch (e) {
@@ -168,7 +168,7 @@ export function DashboardContent() {
         }
 
         const data = await res.json();
-        const cvesData: CVE[] = data.cves.map(transformNvdToCve).filter(Boolean);
+        const cvesData: CVE[] = data.cves;
         
         setCves(cvesData);
         setStats(calculateStats(cvesData));
