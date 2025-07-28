@@ -3,3 +3,4 @@ import './flows/report-flow';
 import './flows/threat-focus-flow';
 import './flows/remediation-flow';
 import './flows/root-cause-analysis-flow';
+import './flows/predictive-analysis-flow';
