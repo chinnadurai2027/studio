@@ -186,6 +186,6 @@ function AnalysisSkeleton() {
     );
 }
 
-export default function CweAnalysisPage({ params: { cweId } }: { params: { cweId: string } }) {
-    return <CweAnalysisClient cweId={cweId} />;
+export default function CweAnalysisPage({ params }: { params: { cweId: string } }) {
+    return <CweAnalysisClient cweId={params.cweId} />;
 }
