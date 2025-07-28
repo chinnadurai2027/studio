@@ -10,6 +10,7 @@ import {
     Bug,
     Book,
     Sparkles,
+    Target,
 } from "lucide-react";
 
 import {
@@ -21,6 +22,7 @@ import {
 const menuItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/vulnerabilities", label: "Vulnerabilities", icon: ShieldCheck },
+  { href: "/threat-focus", label: "Threat Focus", icon: Target },
   { href: "/reports", label: "Reports", icon: BarChart },
   { href: "/ai-reporter", label: "AI Reporter", icon: Sparkles },
   { href: "/products", label: "Affected Products", icon: Bug },
