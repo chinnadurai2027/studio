@@ -36,7 +36,7 @@ export default function ReportsPage() {
       const from = format(dateRange.from, "yyyy-MM-dd");
       const to = format(dateRange.to, "yyyy-MM-dd");
 
-      const res = await fetch(`/api/nvd?startDate=${from}&endDate=${to}`); 
+      const res = await fetch(`/api/cves?startDate=${from}&endDate=${to}`); 
       if (!res.ok) throw new Error("Failed to fetch CVE data.");
       
       const data = await res.json();

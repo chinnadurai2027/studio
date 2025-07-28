@@ -14,64 +14,6 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { subDays, startOfDay, isSameDay } from 'date-fns';
-
-
-function calculateStats(cves: CVE[]): CVEStats {
-    if (!cves || cves.length === 0) {
-        return {
-            totalToday: 0,
-            criticalThisWeek: 0,
-            mostAffectedProduct: '-',
-            mostCommonCwe: '-',
-        };
-    }
-    const now = new Date();
-    const startOfThisWeek = startOfDay(subDays(now, 7));
-
-    let totalToday = 0;
-    let criticalThisWeek = 0;
-    const productCounts: { [key: string]: number } = {};
-    const cweCounts: { [key: string]: number } = {};
-
-    cves.forEach(cve => {
-      if (!cve.publishedDate) return;
-      const publishedDate = new Date(cve.publishedDate);
-
-      if (isSameDay(publishedDate, now)) {
-        totalToday++;
-      }
-      if (publishedDate >= startOfThisWeek && cve.severity === 'CRITICAL') {
-        criticalThisWeek++;
-      }
-      if (cve.affectedProducts && Array.isArray(cve.affectedProducts)) {
-        cve.affectedProducts.forEach(product => {
-          if (product && product !== 'N/A') {
-            productCounts[product] = (productCounts[product] || 0) + 1;
-          }
-        });
-      }
-      if (cve.cweId && cve.cweId !== 'N/A') {
-        cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
-      }
-    });
-
-    const mostAffectedProduct = Object.keys(productCounts).length > 0
-        ? Object.keys(productCounts).reduce((a, b) => productCounts[a] > productCounts[b] ? a : b)
-        : "-";
-        
-    const mostCommonCwe = Object.keys(cweCounts).length > 0
-        ? Object.keys(cweCounts).reduce((a, b) => cweCounts[a] > cweCounts[b] ? a : b)
-        : "-";
-
-    return {
-      totalToday,
-      criticalThisWeek,
-      mostAffectedProduct,
-      mostCommonCwe,
-    };
-}
-
 
 export function DashboardContent() {
   const [stats, setStats] = useState<CVEStats | null>(null);
@@ -85,14 +27,23 @@ export function DashboardContent() {
         setLoading(true);
         setError(null);
         
-        const res = await fetch("/api/nvd");
-        if (!res.ok) {
-          throw new Error(`Failed to fetch NVD data: ${res.statusText}`);
+        const [statsRes, cvesRes] = await Promise.all([
+            fetch("/api/cves/stats"),
+            fetch("/api/cves"),
+        ]);
+
+        if (!statsRes.ok) {
+          throw new Error(`Failed to fetch stats: ${statsRes.statusText}`);
         }
-        const data = await res.json();
-        const fetchedCves = data.cves || [];
-        setCves(fetchedCves);
-        setStats(calculateStats(fetchedCves));
+        if (!cvesRes.ok) {
+          throw new Error(`Failed to fetch CVEs: ${cvesRes.statusText}`);
+        }
+
+        const statsData = await statsRes.json();
+        const cvesData = await cvesRes.json();
+
+        setStats(statsData);
+        setCves(cvesData.cves || []);
 
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
@@ -116,7 +67,7 @@ export function DashboardContent() {
     return (
       <div className="p-4 md:p-6 text-center text-red-500">
         <p>Error loading dashboard: {error}</p>
-        <p>Please ensure your NVD_API_KEY is set correctly in the .env file.</p>
+        <p>Please ensure your database is populated and the server is running correctly.</p>
       </div>
     );
   }
