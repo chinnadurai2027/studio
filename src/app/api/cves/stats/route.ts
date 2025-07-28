@@ -35,9 +35,11 @@ export async function GET() {
     if (allCves.length > 0) {
         const productCounts: { [key: string]: number } = {};
         allCves.forEach(cve => {
-            cve.affectedProducts.forEach(product => {
-                productCounts[product] = (productCounts[product] || 0) + 1;
-            });
+            if (cve.affectedProducts && Array.isArray(cve.affectedProducts)) {
+                cve.affectedProducts.forEach(product => {
+                    productCounts[product] = (productCounts[product] || 0) + 1;
+                });
+            }
         });
         if (Object.keys(productCounts).length > 0) {
             mostAffectedProduct = Object.keys(productCounts).reduce((a, b) => productCounts[a] > productCounts[b] ? a : b);
