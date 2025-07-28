@@ -12,6 +12,7 @@ import { Calendar as CalendarIcon, Sparkles, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { generateReport, GenerateReportOutput } from '@/ai/flows/report-flow';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AiReporterPage() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
