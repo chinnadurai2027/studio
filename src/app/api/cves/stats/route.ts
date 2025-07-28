@@ -2,66 +2,64 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebase';
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
-import { subDays, startOfDay } from 'date-fns';
+import { subDays, startOfDay, endOfDay, formatISO } from 'date-fns';
 import { CVE } from '@/types/cve';
 
 export async function GET() {
   try {
     const cvesCollection = collection(db, 'cves');
-    const today = startOfDay(new Date());
-    const lastWeek = subDays(today, 7);
-    const todayISO = today.toISOString();
-    const lastWeekISO = lastWeek.toISOString();
-
-    // Total CVEs Today
-    const todayQuery = query(cvesCollection, where('publishedDate', '>=', todayISO));
+    
+    // --- Total CVEs Today ---
+    const todayStart = startOfDay(new Date());
+    const todayEnd = endOfDay(new Date());
+    const todayQuery = query(
+        cvesCollection, 
+        where('publishedDate', '>=', formatISO(todayStart)),
+        where('publishedDate', '<=', formatISO(todayEnd))
+    );
     const todaySnapshot = await getDocs(todayQuery);
     const totalToday = todaySnapshot.size;
 
-    // Critical This Week
+    // --- Critical This Week ---
+    const lastWeekStart = startOfDay(subDays(new Date(), 7));
     const criticalQuery = query(
       cvesCollection,
-      where('publishedDate', '>=', lastWeekISO),
+      where('publishedDate', '>=', formatISO(lastWeekStart)),
       where('severity', '==', 'CRITICAL')
     );
     const criticalSnapshot = await getDocs(criticalQuery);
     const criticalThisWeek = criticalSnapshot.size;
 
-    // Fetch all CVEs to calculate stats. This is NOT scalable for production but works for this prototype.
+    // --- Most Affected Product & Most Common CWE ---
     const allCvesSnapshot = await getDocs(query(collection(db, 'cves'), limit(500)));
     const allCves: CVE[] = allCvesSnapshot.docs.map(doc => doc.data() as CVE);
     
-    let mostAffectedProduct = "-";
-    if (allCves.length > 0) {
-        const productCounts: { [key: string]: number } = {};
-        allCves.forEach(cve => {
-            if (Array.isArray(cve.affectedProducts)) {
-                cve.affectedProducts.forEach(product => {
-                    if (product) {
-                        productCounts[product] = (productCounts[product] || 0) + 1;
-                    }
-                });
-            }
+    const productCounts: { [key: string]: number } = {};
+    const cweCounts: { [key: string]: number } = {};
+
+    allCves.forEach(cve => {
+      // Count products
+      if (Array.isArray(cve.affectedProducts)) {
+        cve.affectedProducts.forEach(product => {
+          if (product) {
+            productCounts[product] = (productCounts[product] || 0) + 1;
+          }
         });
-
-        if (Object.keys(productCounts).length > 0) {
-            mostAffectedProduct = Object.keys(productCounts).reduce((a, b) => productCounts[a] > productCounts[b] ? a : b);
-        }
-    }
-
-    let mostCommonCwe = "-";
-    if (allCves.length > 0) {
-        const cweCounts: { [key: string]: number } = {};
-        allCves.forEach(cve => {
-            if (cve.cweId && typeof cve.cweId === 'string') {
-                cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
-            }
-        });
-
-        if (Object.keys(cweCounts).length > 0) {
-            mostCommonCwe = Object.keys(cweCounts).reduce((a, b) => cweCounts[a] > cweCounts[b] ? a : b);
-        }
-    }
+      }
+      
+      // Count CWEs
+      if (cve.cweId && typeof cve.cweId === 'string') {
+        cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
+      }
+    });
+    
+    const mostAffectedProduct = Object.keys(productCounts).length > 0
+        ? Object.keys(productCounts).reduce((a, b) => productCounts[a] > productCounts[b] ? a : b)
+        : "-";
+        
+    const mostCommonCwe = Object.keys(cweCounts).length > 0
+        ? Object.keys(cweCounts).reduce((a, b) => cweCounts[a] > cweCounts[b] ? a : b)
+        : "-";
 
     const stats = {
       totalToday,
