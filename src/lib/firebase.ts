@@ -4,13 +4,15 @@ import { getFirestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration is read from environment variables
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyC2NXvHXX0hqxZcWDEiw3fgymELLth5BUo",
+  authDomain: "vulnlens-d60c8.firebaseapp.com",
+  projectId: "vulnlens-d60c8",
+  storageBucket: "vulnlens-d60c8.appspot.com",
+  messagingSenderId: "600087637654",
+  appId: "1:600087637654:web:3e5921cc9b95d633b79cb7",
+  measurementId: "G-DPVQ04NDDG"
 };
+
 
 // Initialize Firebase
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
