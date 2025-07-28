@@ -12,6 +12,7 @@ import {
     Sparkles,
     Target,
     BrainCircuit,
+    Siren,
 } from "lucide-react";
 
 import {
@@ -23,6 +24,7 @@ import {
 const menuItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/vulnerabilities", label: "Vulnerabilities", icon: ShieldCheck },
+  { href: "/weaknesses", label: "Weakness Analysis", icon: Siren },
   { href: "/threat-focus", label: "Threat Focus", icon: Target },
   { href: "/predictive-analysis", label: "Predictive Analysis", icon: BrainCircuit },
   { href: "/reports", label: "Reports", icon: BarChart },
@@ -40,7 +42,7 @@ export function AppSidebarMenu() {
         <SidebarMenuItem key={href}>
           <Link href={href}>
             <SidebarMenuButton
-              isActive={pathname === href}
+              isActive={pathname.startsWith(href)}
               tooltip={label}
             >
                 <Icon />
