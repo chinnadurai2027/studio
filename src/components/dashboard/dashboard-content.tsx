@@ -29,7 +29,7 @@ function calculateStats(cves: CVE[]): CVEStats {
 
     const now = new Date();
     const twentyFourHoursAgo = subDays(now, 1);
-    const startOfThisWeek = startOfDay(subDays(now, 7));
+    const startOfThisWeek = subDays(now, 7);
 
     let totalLast24Hours = 0;
     let criticalThisWeek = 0;
