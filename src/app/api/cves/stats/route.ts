@@ -39,16 +39,22 @@ export async function GET() {
                 productCounts[product] = (productCounts[product] || 0) + 1;
             });
         });
-        mostAffectedProduct = Object.keys(productCounts).reduce((a, b) => productCounts[a] > productCounts[b] ? a : b);
+        if (Object.keys(productCounts).length > 0) {
+            mostAffectedProduct = Object.keys(productCounts).reduce((a, b) => productCounts[a] > productCounts[b] ? a : b);
+        }
     }
 
     let mostCommonCwe = "-";
     if (allCves.length > 0) {
         const cweCounts: { [key: string]: number } = {};
         allCves.forEach(cve => {
-            cweCounts[cve.cweId] = (cweCounts[cweId] || 0) + 1;
+            if (cve.cweId) {
+                cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
+            }
         });
-        mostCommonCwe = Object.keys(cweCounts).reduce((a, b) => cweCounts[a] > cweCounts[b] ? a : b);
+        if (Object.keys(cweCounts).length > 0) {
+            mostCommonCwe = Object.keys(cweCounts).reduce((a, b) => cweCounts[a] > cweCounts[b] ? a : b);
+        }
     }
 
     const stats = {
