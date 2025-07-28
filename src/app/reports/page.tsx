@@ -36,8 +36,8 @@ export default function ReportsPage() {
       const from = format(dateRange.from, "yyyy-MM-dd");
       const to = format(dateRange.to, "yyyy-MM-dd");
 
-      const res = await fetch(`/api/cves?startDate=${from}&endDate=${to}`); 
-      if (!res.ok) throw new Error("Failed to fetch CVE data from the database.");
+      const res = await fetch(`/api/nvd?startDate=${from}&endDate=${to}`); 
+      if (!res.ok) throw new Error("Failed to fetch CVE data from the NVD API.");
       
       const data = await res.json();
       const filteredCves: CVE[] = data.cves;
@@ -93,7 +93,7 @@ export default function ReportsPage() {
     <div className="p-4 md:p-6 grid gap-6">
       <h1 className="text-3xl font-bold tracking-tight font-headline">Generate Report</h1>
       <p className="text-muted-foreground">
-        Create and download a PDF summary of vulnerabilities within a specific date range from the database.
+        Create and download a PDF summary of vulnerabilities within a specific date range from the NVD.
       </p>
 
       <Card className="max-w-2xl">

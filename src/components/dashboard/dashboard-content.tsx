@@ -14,6 +14,72 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
+import { subDays, startOfDay, isSameDay } from 'date-fns';
+
+
+function calculateStats(cves: CVE[]): CVEStats {
+    if (cves.length === 0) {
+        return {
+            totalToday: 0,
+            criticalThisWeek: 0,
+            mostAffectedProduct: '-',
+            mostCommonCwe: '-',
+        };
+    }
+
+    const now = new Date();
+    const startOfThisWeek = startOfDay(subDays(now, 7));
+
+    let totalToday = 0;
+    let criticalThisWeek = 0;
+    const productCounts: { [key: string]: number } = {};
+    const cweCounts: { [key: string]: number } = {};
+
+    cves.forEach(cve => {
+      if (!cve.publishedDate) return;
+      const publishedDate = new Date(cve.publishedDate);
+
+      // Total CVEs Today
+      if (isSameDay(publishedDate, now)) {
+        totalToday++;
+      }
+
+      // Critical This Week
+      if (publishedDate >= startOfThisWeek && cve.severity === 'CRITICAL') {
+        criticalThisWeek++;
+      }
+
+      // Product Counts
+      if (cve.affectedProducts && Array.isArray(cve.affectedProducts)) {
+        cve.affectedProducts.forEach(product => {
+          if (product && product !== 'N/A') {
+            productCounts[product] = (productCounts[product] || 0) + 1;
+          }
+        });
+      }
+      
+      // CWE Counts
+      if (cve.cweId && cve.cweId !== 'N/A') {
+        cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
+      }
+    });
+    
+    const mostAffectedProduct = Object.keys(productCounts).length > 0
+        ? Object.keys(productCounts).reduce((a, b) => productCounts[a] > productCounts[b] ? a : b)
+        : "-";
+        
+    const mostCommonCwe = Object.keys(cweCounts).length > 0
+        ? Object.keys(cweCounts).reduce((a, b) => cweCounts[a] > cweCounts[b] ? a : b)
+        : "-";
+
+    return {
+      totalToday,
+      criticalThisWeek,
+      mostAffectedProduct,
+      mostCommonCwe,
+    };
+}
+
 
 export function DashboardContent() {
   const [stats, setStats] = useState<CVEStats | null>(null);
@@ -27,23 +93,18 @@ export function DashboardContent() {
         setLoading(true);
         setError(null);
         
-        const [statsRes, cvesRes] = await Promise.all([
-            fetch('/api/cves/stats'),
-            fetch('/api/cves') 
-        ]);
+        const res = await fetch('/api/nvd');
 
-        if (!statsRes.ok) {
-            throw new Error(`Failed to fetch stats: ${statsRes.statusText}`);
-        }
-        if (!cvesRes.ok) {
-            throw new Error(`Failed to fetch CVEs: ${cvesRes.statusText}`);
+        if (!res.ok) {
+            const errorData = await res.json();
+            throw new Error(errorData.message || `Failed to fetch CVEs: ${res.statusText}`);
         }
 
-        const statsData = await statsRes.json();
-        const cvesData = await cvesRes.json();
+        const data = await res.json();
+        const cvesData = data.cves || [];
         
-        setStats(statsData);
-        setCves(cvesData.cves || []);
+        setCves(cvesData);
+        setStats(calculateStats(cvesData));
 
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
@@ -67,7 +128,7 @@ export function DashboardContent() {
     return (
       <div className="p-4 md:p-6 text-center text-red-500">
         <p>Error loading dashboard: {error}</p>
-        <p>This may be due to the database being empty. Please go to the Sync Center to populate it.</p>
+        <p>This may be due to a missing or invalid NVD API key in your environment settings.</p>
       </div>
     );
   }
@@ -100,7 +161,7 @@ export function DashboardContent() {
 
         {cves && cves.length > 0 ? <CveCharts cves={cves} /> : <Card><CardHeader><CardTitle>No Chart Data</CardTitle></CardHeader><CardContent><p>Not enough CVE data to render charts.</p></CardContent></Card>}
 
-        {cves && cves.length > 0 ? <CveTable initialCves={cves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found in the database.</p></CardContent></Card>}
+        {cves && cves.length > 0 ? <CveTable initialCves={cves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found.</p></CardContent></Card>}
     </div>
   );
 }
