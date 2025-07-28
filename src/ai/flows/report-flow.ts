@@ -28,16 +28,16 @@ const GenerateReportOutputSchema = z.object({
 export type GenerateReportOutput = z.infer<typeof GenerateReportOutputSchema>;
 
 async function getCvesForDateRange(startDate: string, endDate: string): Promise<CVE[]> {
-    const pubStartDate = new Date(startDate).toISOString();
+    const pubStartDate = new Date(startDate + 'T00:00:00.000Z').toISOString();
     const pubEndDate = new Date(endDate + 'T23:59:59.999Z').toISOString();
-    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}`;
+    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}&resultsPerPage=2000`;
     
     const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
     if (!response.ok) {
         throw new Error('Failed to fetch data from NVD API.');
     }
     const data = await response.json();
-    return (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean);
+    return (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
 }
 
 const reportPrompt = ai.definePrompt({
@@ -70,7 +70,7 @@ const generateReportFlow = ai.defineFlow(
     if (cves.length === 0) {
       return {
           executiveSummary: "No new vulnerabilities were reported in the selected date range.",
-          keyFindings: ["The system is secure based on the available data for this period."],
+          keyFindings: ["No key findings to report for this period."],
       };
     }
     

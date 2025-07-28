@@ -70,7 +70,7 @@ const generateCweAnalysisFlow = ai.defineFlow(
   async ({ cweId }) => {
     // NVD API doesn't support filtering by CWE directly in a single call.
     // Fetch a broad set of recent vulnerabilities and then filter.
-    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1000`;
+    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
     const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! }});
     if (!response.ok) {
         throw new Error(`Failed to fetch CVE data from NVD for CWE analysis.`);
@@ -81,7 +81,7 @@ const generateCweAnalysisFlow = ai.defineFlow(
     const relevantCves = allCves.filter(cve => cve.cweId === cweId);
 
     if (relevantCves.length === 0) {
-        throw new Error(`No CVE data found for CWE ${cweId} in the last 1000 entries from NVD.`);
+        throw new Error(`No CVE data found for CWE ${cweId} in the last 2000 entries from NVD.`);
     }
 
     const cveDataString = JSON.stringify(relevantCves.map(cve => ({

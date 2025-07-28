@@ -68,7 +68,8 @@ const generatePredictiveAnalysisFlow = ai.defineFlow(
 );
 
 export async function generatePredictiveAnalysis(): Promise<PredictiveAnalysisOutput> {
-  const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=500`;
+  // Fetch a larger dataset for more meaningful trend analysis
+  const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
   const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
   if (!response.ok) {
       throw new Error('Failed to fetch historical data from NVD for analysis.');
@@ -77,9 +78,9 @@ export async function generatePredictiveAnalysis(): Promise<PredictiveAnalysisOu
   const data = await response.json();
   const historicalCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
 
-  if (historicalCves.length < 10) { // Not enough data for a meaningful analysis
+  if (historicalCves.length < 50) { // Require a reasonable amount of data for analysis
     return {
-      overallOutlook: "Insufficient data for a reliable predictive analysis. The NVD API returned too few results.",
+      overallOutlook: "Insufficient data for a reliable predictive analysis. The NVD API returned too few recent results for a meaningful forecast.",
       emergingThreats: [],
       cweHotspots: [],
     }

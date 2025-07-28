@@ -38,7 +38,7 @@ async function findRelevantCves(technologies: string[]): Promise<CVE[]> {
     // NVD API doesn't allow searching by product directly.
     // We will fetch recent CVEs and filter them.
     // This is a limitation of the live API model vs. a synced database.
-    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=500`;
+    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1000`;
     
     const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
     if (!response.ok) {
@@ -87,7 +87,7 @@ const generateThreatFocusFlow = ai.defineFlow(
 
     if (relevantCves.length === 0) {
       return {
-        analysisSummary: "No specific, high-priority threats were identified for your technology stack based on the available data. It's recommended to continue monitoring and practicing good security hygiene.",
+        analysisSummary: "No specific, high-priority threats were identified for your technology stack based on recent NVD data. It's recommended to continue monitoring and practicing good security hygiene.",
         prioritizedCves: [],
       };
     }

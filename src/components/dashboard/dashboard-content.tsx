@@ -90,14 +90,14 @@ export function DashboardContent() {
         setLoading(true);
         setError(null);
         
-        const res = await fetch('/api/nvd');
+        const res = await fetch('/api/nvd?resultsPerPage=500');
 
         if (!res.ok) {
             let errorMsg = `Failed to fetch CVEs: ${res.statusText}`;
             try {
                 const errorData = await res.json();
                 if(errorData.message && errorData.message.includes('API key')) {
-                  errorMsg = 'The NVD_API_KEY is missing or invalid. Please add it to your environment variables to use the app.';
+                  errorMsg = 'The NVD_API_KEY is missing or invalid. Please add it to your .env file to use the app.';
                 } else if (errorData.message) {
                   errorMsg = errorData.message;
                 }
