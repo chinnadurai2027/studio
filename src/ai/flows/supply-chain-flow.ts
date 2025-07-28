@@ -15,7 +15,7 @@ import { getDb } from '@/lib/firebase-admin';
 import { collection, getDocs, query, where, limit } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
-export const SupplyChainInputSchema = z.object({
+const SupplyChainInputSchema = z.object({
   packageJsonContent: z.string().describe("The string content of a package.json file."),
 });
 export type SupplyChainInput = z.infer<typeof SupplyChainInputSchema>;
@@ -28,7 +28,7 @@ const VulnerableDependencySchema = z.object({
   summary: z.string().describe("A brief summary of the vulnerability's impact."),
 });
 
-export const SupplyChainOutputSchema = z.object({
+const SupplyChainOutputSchema = z.object({
   riskSummary: z.string().describe("A high-level overview of the dependency risk posture, including the number of vulnerable packages found."),
   vulnerableDependencies: z.array(VulnerableDependencySchema).describe("A list of all identified vulnerable dependencies and the specific CVE affecting them."),
   remediationPriority: z.string().describe("A brief recommendation on which packages to prioritize for updates or replacement based on risk."),
