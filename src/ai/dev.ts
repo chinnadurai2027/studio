@@ -5,3 +5,4 @@ import './flows/remediation-flow';
 import './flows/root-cause-analysis-flow';
 import './flows/predictive-analysis-flow';
 import './flows/supply-chain-flow';
+import './flows/attack-path-flow';
