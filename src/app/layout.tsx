@@ -3,19 +3,8 @@ import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toaster';
-import {
-  SidebarProvider,
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarMenu,
-  SidebarFooter,
-  SidebarInset,
-  SidebarTrigger,
-} from '@/components/ui/sidebar';
-import { VulnSightLogo } from '@/components/icons';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { AppSidebarMenu } from '@/components/app-sidebar-menu';
+import { AuthProvider } from '@/hooks/use-auth';
+
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
 const spaceGrotesk = Space_Grotesk({
@@ -48,41 +37,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <SidebarProvider>
-            <div className="flex min-h-screen">
-              <Sidebar>
-                <SidebarHeader>
-                  <div className="flex items-center gap-2">
-                    <VulnSightLogo className="w-8 h-8 text-primary" />
-                    <h1 className="text-xl font-semibold font-headline text-primary">
-                      VulnLens
-                    </h1>
-                  </div>
-                </SidebarHeader>
-                <SidebarContent>
-                  <AppSidebarMenu />
-                </SidebarContent>
-                <SidebarFooter>
-                  {/* Footer content can go here */}
-                </SidebarFooter>
-              </Sidebar>
-              <SidebarInset className="flex flex-col">
-                <header className="sticky top-0 z-10 flex items-center justify-between h-14 px-4 border-b bg-background/80 backdrop-blur-sm">
-                  <div className="flex items-center gap-2">
-                    <SidebarTrigger className="md:hidden" />
-                    <h2 className="text-lg font-semibold font-headline">
-                      {/* This could be dynamic based on the page */}
-                    </h2>
-                  </div>
-
-                  <ThemeToggle />
-                </header>
-                <main className="flex-1 overflow-auto bg-gray-50/40 dark:bg-transparent">
-                  {children}
-                </main>
-              </SidebarInset>
-            </div>
-          </SidebarProvider>
+          <AuthProvider>
+            {children}
+          </AuthProvider>
           <Toaster />
         </ThemeProvider>
       </body>

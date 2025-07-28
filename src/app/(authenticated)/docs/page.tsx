@@ -1,3 +1,4 @@
+
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 
 export default function DocumentationPage() {
@@ -43,6 +44,10 @@ export default function DocumentationPage() {
           <div>
             <h3 className="font-semibold text-foreground">Affected Products</h3>
             <p className="text-muted-foreground">View a list of all products that have associated CVEs in the database, helping you track risk for specific software.</p>
+          </div>
+           <div>
+            <h3 className="font-semibold text-foreground">Authentication</h3>
+            <p className="text-muted-foreground">User authentication is handled via Firebase, securing the application and ensuring that only authorized users can access the dashboard.</p>
           </div>
         </CardContent>
       </Card>

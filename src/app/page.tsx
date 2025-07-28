@@ -1,5 +1,6 @@
-import { DashboardContent } from "@/components/dashboard/dashboard-content";
+
+import { redirect } from 'next/navigation';
 
 export default function Home() {
-  return <DashboardContent />;
+  redirect('/dashboard');
 }
