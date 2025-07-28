@@ -23,20 +23,27 @@ export default function SyncPage() {
     try {
       const response = await syncNvdData();
       if (response.error) {
-        throw new Error(response.error);
+        // Don't throw, just set the error state to be displayed in the UI
+        setError(response.error);
+        toast({
+            title: "Sync Failed",
+            description: "Could not sync data. See details on the page.",
+            variant: "destructive",
+        });
+      } else {
+        setResult(response);
+        toast({
+            title: "Sync Complete",
+            description: `Successfully wrote ${response.totalWritten} CVEs to the database.`,
+        });
       }
-      setResult(response);
-      toast({
-        title: "Sync Complete",
-        description: `Successfully wrote ${response.totalWritten} CVEs to the database.`,
-      });
     } catch (err) {
       console.error(err);
       const errorMessage = err instanceof Error ? err.message : "An unknown error occurred.";
       setError(errorMessage);
       toast({
         title: "Sync Failed",
-        description: "Could not sync data. See details on the page.",
+        description: "An unexpected error occurred. See details on the page.",
         variant: "destructive",
       });
     } finally {
@@ -69,7 +76,7 @@ export default function SyncPage() {
               <AlertTitle>Sync Error</AlertTitle>
               <AlertDescription>
                 <p>{error}</p>
-                {error.includes('service-account.json') && (
+                {(error.includes('service-account.json') || error.includes('credentials')) && (
                     <p className="mt-2">
                     Please follow the instructions in the{' '}
                     <Link href="/docs" className="underline font-semibold">documentation</Link>
