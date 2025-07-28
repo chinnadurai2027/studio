@@ -7,8 +7,18 @@ import { subDays, startOfDay, isSameDay } from 'date-fns';
 import { CVE } from '@/types/cve';
 
 export async function GET() {
+  const db = getDb();
+  if (!db) {
+    // If the database is not initialized, return default stats
+    return NextResponse.json({
+        totalToday: 0,
+        criticalThisWeek: 0,
+        mostAffectedProduct: '-',
+        mostCommonCwe: '-',
+    });
+  }
+  
   try {
-    const db = getDb();
     const cvesCollection = db.collection('cves');
     
     // Fetch the last 500 CVEs to perform calculations

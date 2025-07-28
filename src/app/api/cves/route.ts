@@ -4,8 +4,16 @@ import { getDb } from '@/lib/firebase-admin';
 import { CVE } from '@/types/cve';
 
 export async function GET(request: Request) {
+  const db = getDb();
+  if (!db) {
+    // If the database is not initialized, return an empty list
+    return NextResponse.json({
+      cves: [],
+      total: 0,
+    });
+  }
+
   try {
-    const db = getDb();
     const { searchParams } = new URL(request.url);
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
