@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { subDays, startOfDay, isSameDay, parseISO, format } from 'date-fns';
+import { subDays, startOfDay, isSameDay, parseISO } from 'date-fns';
 
 
 function calculateStats(cves: CVE[]): CVEStats {
@@ -28,10 +28,10 @@ function calculateStats(cves: CVE[]): CVEStats {
     }
 
     const now = new Date();
-    const twentyFourHoursAgo = subDays(now, 1);
+    const startOfToday = startOfDay(now);
     const startOfThisWeek = subDays(now, 7);
 
-    let totalLast24Hours = 0;
+    let totalToday = 0;
     let criticalThisWeek = 0;
     const productCounts: { [key: string]: number } = {};
     const cweCounts: { [key: string]: number } = {};
@@ -40,9 +40,9 @@ function calculateStats(cves: CVE[]): CVEStats {
       if (!cve.publishedDate) return;
       const publishedDate = parseISO(cve.publishedDate);
 
-      // Total CVEs in the last 24 hours
-      if (publishedDate >= twentyFourHoursAgo) {
-        totalLast24Hours++;
+      // Total CVEs today
+      if (isSameDay(publishedDate, now)) {
+        totalToday++;
       }
 
       // Critical This Week
@@ -74,7 +74,7 @@ function calculateStats(cves: CVE[]): CVEStats {
         : "-";
 
     return {
-      totalToday: totalLast24Hours, // The key is 'totalToday' but it represents the last 24 hours
+      totalToday,
       criticalThisWeek,
       mostAffectedProduct,
       mostCommonCwe,
@@ -94,13 +94,7 @@ export function DashboardContent() {
         setLoading(true);
         setError(null);
         
-        const endDate = new Date();
-        const startDate = subDays(endDate, 90); // Fetch last 90 days for better stats
-        
-        const from = format(startDate, "yyyy-MM-dd");
-        const to = format(endDate, "yyyy-MM-dd");
-
-        const res = await fetch(`/api/nvd?startDate=${from}&endDate=${to}`);
+        const res = await fetch('/api/cves');
 
         if (!res.ok) {
             const errorData = await res.json();
@@ -135,7 +129,7 @@ export function DashboardContent() {
     return (
       <div className="p-4 md:p-6 text-center text-red-500">
         <p>Error loading dashboard: {error}</p>
-        <p>This may be due to a missing or invalid NVD API key in your environment settings.</p>
+        <p>This may be due to a missing or invalid NVD API key in your environment settings, or an issue with the Firestore connection.</p>
       </div>
     );
   }
@@ -145,7 +139,7 @@ export function DashboardContent() {
         <h1 className="text-3xl font-bold tracking-tight font-headline">Dashboard Overview</h1>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
-            title="Recent CVEs (24h)"
+            title="CVEs Today"
             value={stats?.totalToday.toString() || "0"}
             icon={<ShieldCheck className="text-green-500" />}
             />
@@ -191,4 +185,3 @@ function DashboardSkeleton() {
         </div>
     )
 }
-
