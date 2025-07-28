@@ -27,7 +27,7 @@ export default function WeaknessesPage() {
         const fetchCves = async () => {
             try {
                 setLoading(true);
-                const res = await fetch('/api/cves?limit=500'); // Limit for performance
+                const res = await fetch('/api/cves');
                 const data = await res.json();
                 setCves(data.cves);
             } catch (error) {
@@ -43,7 +43,7 @@ export default function WeaknessesPage() {
         const cweMap: { [key: string]: { cves: any[] } } = {};
 
         cves.forEach(cve => {
-            if (!cve.cweId) return;
+            if (!cve.cweId || cve.cweId === 'N/A') return;
             if (!cweMap[cve.cweId]) {
                 cweMap[cve.cweId] = { cves: [] };
             }

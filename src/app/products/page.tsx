@@ -21,7 +21,7 @@ export default function AffectedProductsPage() {
   useEffect(() => {
     async function fetchAndProcessCVEs() {
       try {
-        const res = await fetch('/api/cves?limit=500'); // Limit for performance
+        const res = await fetch('/api/cves'); 
         if (!res.ok) {
           throw new Error('Failed to fetch vulnerabilities');
         }
@@ -31,10 +31,12 @@ export default function AffectedProductsPage() {
         const productCounts: { [key: string]: number } = {};
         cves.forEach(cve => {
           cve.affectedProducts.forEach(product => {
-            if (productCounts[product]) {
-              productCounts[product]++;
-            } else {
-              productCounts[product] = 1;
+            if (product !== "N/A") {
+                if (productCounts[product]) {
+                productCounts[product]++;
+                } else {
+                productCounts[product] = 1;
+                }
             }
           });
         });
@@ -58,7 +60,7 @@ export default function AffectedProductsPage() {
     <div className="p-4 md:p-6 grid gap-6">
       <h1 className="text-3xl font-bold tracking-tight font-headline">Affected Products</h1>
       <p className="text-muted-foreground">
-        A list of products and the number of vulnerabilities associated with them.
+        A list of products and the number of vulnerabilities associated with them from the database.
       </p>
 
       <Card>
