@@ -60,7 +60,7 @@ function calculateStats(cves: CVE[]): CVEStats {
       
       // CWE Counts
       if (cve.cweId && cve.cweId !== 'N/A') {
-        cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
+        cweCounts[cve.cweId] = (cweCounts[cweId] || 0) + 1;
       }
     });
     
