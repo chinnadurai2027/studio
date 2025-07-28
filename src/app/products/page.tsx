@@ -23,7 +23,7 @@ export default function AffectedProductsPage() {
   useEffect(() => {
     async function fetchAndProcessCVEs() {
       try {
-        const res = await fetch('/api/nvd'); 
+        const res = await fetch('/api/nvd?resultsPerPage=2000'); 
         if (!res.ok) {
           throw new Error('Failed to fetch vulnerabilities from NVD API.');
         }
