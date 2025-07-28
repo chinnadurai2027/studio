@@ -12,18 +12,18 @@ import { Siren, Package, CheckCircle, AlertTriangle, Lightbulb, ArrowLeft, Exter
 import { useToast } from '@/hooks/use-toast';
 import { generateCweAnalysis, CweAnalysisOutput } from '@/ai/flows/root-cause-analysis-flow';
 
-export default function CweAnalysisPage({ params }: { params: { cweId: string } }) {
+export default function CweAnalysisPage({ params: { cweId } }: { params: { cweId: string } }) {
     const [loading, setLoading] = useState(true);
     const [analysis, setAnalysis] = useState<CweAnalysisOutput | null>(null);
     const { toast } = useToast();
 
     useEffect(() => {
-        const handleRunAnalysis = async (cweId: string) => {
+        const handleRunAnalysis = async (id: string) => {
             setLoading(true);
             setAnalysis(null);
 
             try {
-                const result = await generateCweAnalysis({ cweId });
+                const result = await generateCweAnalysis({ cweId: id });
                 setAnalysis(result);
             } catch (error) {
                 console.error(error);
@@ -37,10 +37,10 @@ export default function CweAnalysisPage({ params }: { params: { cweId: string } 
             }
         };
 
-        if (params.cweId) {
-            handleRunAnalysis(params.cweId);
+        if (cweId) {
+            handleRunAnalysis(cweId);
         }
-    }, [params.cweId, toast]);
+    }, [cweId, toast]);
 
     return (
         <div className="p-4 md:p-6 grid gap-6">
@@ -51,7 +51,7 @@ export default function CweAnalysisPage({ params }: { params: { cweId: string } 
                 <div className="space-y-1">
                     <h1 className="text-3xl font-bold tracking-tight font-headline flex items-center gap-2">
                         <Siren className="w-8 h-8 text-accent" />
-                        Root Cause Analysis: {params.cweId}
+                        Root Cause Analysis: {cweId}
                     </h1>
                     <p className="text-muted-foreground">
                         An AI-powered deep dive into the fundamental nature of this weakness.
@@ -99,7 +99,7 @@ export default function CweAnalysisPage({ params }: { params: { cweId: string } 
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2"><Package className="text-primary"/>Susceptible Products</CardTitle>
-                                <CardDescription>Products frequently associated with {params.cweId}.</CardDescription>
+                                <CardDescription>Products frequently associated with {cweId}.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-3">
                                 {analysis.susceptibleProducts.map((product, index) => (
@@ -117,7 +117,7 @@ export default function CweAnalysisPage({ params }: { params: { cweId: string } 
                             <CardContent>
                                 <p className="text-muted-foreground">{analysis.strategicRecommendation}</p>
                                 <Button size="sm" variant="link" className="px-0 mt-2" asChild>
-                                    <a href={`https://cwe.mitre.org/data/definitions/${params.cweId.split('-')[1]}.html`} target="_blank" rel="noopener noreferrer">
+                                    <a href={`https://cwe.mitre.org/data/definitions/${cweId.split('-')[1]}.html`} target="_blank" rel="noopener noreferrer">
                                         Read more on cwe.mitre.org
                                         <ExternalLink className="ml-1 h-3 w-3" />
                                     </a>
