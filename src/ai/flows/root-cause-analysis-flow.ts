@@ -11,7 +11,8 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { mockCVEs } from '@/lib/mock-data-temp';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
 const CweAnalysisInputSchema = z.object({
@@ -69,7 +70,11 @@ const generateCweAnalysisFlow = ai.defineFlow(
     outputSchema: CweAnalysisOutputSchema,
   },
   async ({ cweId }) => {
-    const relevantCves = mockCVEs.filter(cve => cve.cweId === cweId);
+    const cvesCollection = collection(db, 'cves');
+    const q = query(cvesCollection, where('cweId', '==', cweId));
+    const snapshot = await getDocs(q);
+    const relevantCves = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CVE));
+
 
     if (relevantCves.length === 0) {
         throw new Error(`No CVE data found for CWE ${cweId}`);

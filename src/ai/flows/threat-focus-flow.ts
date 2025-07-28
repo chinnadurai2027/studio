@@ -11,7 +11,8 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { mockCVEs } from '@/lib/mock-data-temp';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, where, limit } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
 const ThreatFocusInputSchema = z.object({
@@ -31,16 +32,17 @@ const ThreatFocusOutputSchema = z.object({
 });
 export type ThreatFocusOutput = z.infer<typeof ThreatFocusOutputSchema>;
 
-// Helper function to find potentially relevant CVEs.
-// In a real-world scenario, this would involve more sophisticated matching.
-function findRelevantCves(technologies: string[]): CVE[] {
-    const lowerCaseTech = technologies.map(t => t.toLowerCase());
-    return mockCVEs.filter(cve => {
-        return lowerCaseTech.some(tech => 
-            cve.description.toLowerCase().includes(tech) ||
-            cve.affectedProducts.some(p => p.toLowerCase().includes(tech))
-        );
-    });
+async function findRelevantCves(technologies: string[]): Promise<CVE[]> {
+    if (technologies.length === 0) {
+        return [];
+    }
+    const q = query(
+        collection(db, 'cves'),
+        where('affectedProducts', 'array-contains-any', technologies),
+        limit(50) // Limit to avoid excessive reads
+    );
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CVE));
 }
 
 const threatFocusPrompt = ai.definePrompt({
@@ -70,7 +72,7 @@ const generateThreatFocusFlow = ai.defineFlow(
     outputSchema: ThreatFocusOutputSchema,
   },
   async (input) => {
-    const relevantCves = findRelevantCves(input.technologies);
+    const relevantCves = await findRelevantCves(input.technologies);
 
     if (relevantCves.length === 0) {
       return {

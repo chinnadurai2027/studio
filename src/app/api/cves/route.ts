@@ -1,23 +1,44 @@
+
 import { NextResponse } from 'next/server';
-import { mockCVEs } from '@/lib/mock-data-temp';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, limit, startAfter, getCountFromServer, orderBy } from 'firebase/firestore';
+import { CVE } from '@/types/cve';
 
 export async function GET(request: Request) {
-  // In a real application, you would fetch this data from your database
-  // which is populated by a CVE data source like the NVD.
-  const { searchParams } = new URL(request.url);
-  const page = parseInt(searchParams.get('page') || '1', 10);
-  const limit = parseInt(searchParams.get('limit') || '1000', 10);
+  try {
+    const { searchParams } = new URL(request.url);
+    const page = parseInt(searchParams.get('page') || '1', 10);
+    const pageSize = parseInt(searchParams.get('limit') || '1000', 10);
+    
+    const cvesCollection = collection(db, 'cves');
 
-  const startIndex = (page - 1) * limit;
-  const endIndex = page * limit;
+    // Get total count
+    const countSnapshot = await getCountFromServer(cvesCollection);
+    const total = countSnapshot.data().count;
 
-  // Using temporary mock data. Replace with your actual data fetching logic.
-  const results = mockCVEs.slice(startIndex, endIndex);
+    // Pagination query
+    let q = query(cvesCollection, orderBy('publishedDate', 'desc'), limit(pageSize));
 
-  return NextResponse.json({
-    cves: results,
-    total: mockCVEs.length,
-    page,
-    limit,
-  });
+    if (page > 1) {
+        const lastVisibleDocQuery = query(cvesCollection, orderBy('publishedDate', 'desc'), limit((page - 1) * pageSize));
+        const lastVisibleDocSnapshot = await getDocs(lastVisibleDocQuery);
+        const lastVisible = lastVisibleDocSnapshot.docs[lastVisibleDocSnapshot.docs.length - 1];
+        if(lastVisible) {
+            q = query(cvesCollection, orderBy('publishedDate', 'desc'), startAfter(lastVisible), limit(pageSize));
+        }
+    }
+
+    const snapshot = await getDocs(q);
+    const cves = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CVE));
+
+    return NextResponse.json({
+      cves,
+      total,
+      page,
+      limit: pageSize,
+    });
+  } catch (error) {
+    console.error("Error fetching CVEs from Firestore:", error);
+    return new NextResponse('Error fetching data from database.', { status: 500 });
+  }
 }

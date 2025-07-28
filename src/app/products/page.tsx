@@ -21,7 +21,7 @@ export default function AffectedProductsPage() {
   useEffect(() => {
     async function fetchAndProcessCVEs() {
       try {
-        const res = await fetch('/api/cves');
+        const res = await fetch('/api/cves?limit=500'); // Limit for performance
         if (!res.ok) {
           throw new Error('Failed to fetch vulnerabilities');
         }

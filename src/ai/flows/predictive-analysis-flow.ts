@@ -10,7 +10,8 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { mockCVEs } from '@/lib/mock-data-temp';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, limit, orderBy } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
 const EmergingThreatSchema = z.object({
@@ -68,8 +69,10 @@ const generatePredictiveAnalysisFlow = ai.defineFlow(
 );
 
 export async function generatePredictiveAnalysis(): Promise<PredictiveAnalysisOutput> {
-  // In a real app, you might apply more complex filtering or pull from a larger dataset.
-  const historicalCves = mockCVEs;
+  const cvesQuery = query(collection(db, 'cves'), orderBy('publishedDate', 'desc'), limit(500));
+  const snapshot = await getDocs(cvesQuery);
+  const historicalCves = snapshot.docs.map(doc => doc.data() as CVE);
+
 
   const cveDataString = JSON.stringify(historicalCves.map(cve => ({
       id: cve.id,

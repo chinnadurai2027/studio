@@ -33,23 +33,21 @@ export default function ReportsPage() {
     setLoading(true);
 
     try {
-      // In a real app, you might fetch filtered data. Here we fetch all and filter.
-      const res = await fetch(`/api/cves?limit=1000`); 
+      const from = format(dateRange.from, "yyyy-MM-dd");
+      const to = format(dateRange.to, "yyyy-MM-dd");
+
+      const res = await fetch(`/api/cves?startDate=${from}&endDate=${to}`); 
       if (!res.ok) throw new Error("Failed to fetch CVE data.");
       
       const data = await res.json();
-      const allCves: CVE[] = data.cves;
-
-      const filteredCves = allCves.filter(cve => {
-        const published = new Date(cve.publishedDate);
-        return published >= dateRange.from! && published <= dateRange.to!;
-      });
+      const filteredCves: CVE[] = data.cves;
 
       if (filteredCves.length === 0) {
         toast({
           title: "No data found",
           description: "No vulnerabilities were found in the selected date range.",
         });
+        setLoading(false);
         return;
       }
 

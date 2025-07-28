@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -10,7 +11,8 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { mockCVEs } from '@/lib/mock-data-temp'; // Using mock data for now
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 import { format, parseISO } from 'date-fns';
 
@@ -26,18 +28,16 @@ const GenerateReportOutputSchema = z.object({
 });
 export type GenerateReportOutput = z.infer<typeof GenerateReportOutputSchema>;
 
-// This is a helper function to fetch and filter data.
-// In a real application, this would query a database.
-function getCvesForDateRange(startDate: string, endDate: string): CVE[] {
-    const start = parseISO(startDate);
-    const end = parseISO(endDate);
-    
-    return mockCVEs.filter(cve => {
-        const published = parseISO(cve.publishedDate);
-        return published >= start && published <= end;
-    });
+async function getCvesForDateRange(startDate: string, endDate: string): Promise<CVE[]> {
+    const cvesCollection = collection(db, 'cves');
+    const q = query(
+        cvesCollection,
+        where('publishedDate', '>=', startDate),
+        where('publishedDate', '<=', endDate + 'T23:59:59.999Z')
+    );
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CVE));
 }
-
 
 const reportPrompt = ai.definePrompt({
   name: 'generateReportPrompt',
@@ -64,7 +64,7 @@ const generateReportFlow = ai.defineFlow(
     outputSchema: GenerateReportOutputSchema,
   },
   async (input) => {
-    const cves = getCvesForDateRange(input.startDate, input.endDate);
+    const cves = await getCvesForDateRange(input.startDate, input.endDate);
 
     if (cves.length === 0) {
       return {
@@ -92,7 +92,6 @@ const generateReportFlow = ai.defineFlow(
     return output!;
   }
 );
-
 
 export async function generateReport(input: GenerateReportInput): Promise<GenerateReportOutput> {
   return generateReportFlow(input);

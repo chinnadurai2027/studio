@@ -11,7 +11,8 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { mockCVEs } from '@/lib/mock-data-temp';
+import { db } from '@/lib/firebase';
+import { collection, getDocs, query, where, limit } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
 export const SupplyChainInputSchema = z.object({
@@ -35,28 +36,33 @@ export const SupplyChainOutputSchema = z.object({
 export type SupplyChainOutput = z.infer<typeof SupplyChainOutputSchema>;
 
 // Helper function to find vulnerabilities in dependencies
-function findVulnerabilitiesForDependencies(dependencies: { [key: string]: string }): VulnerableDependencySchema[] {
+async function findVulnerabilitiesForDependencies(dependencies: { [key: string]: string }): Promise<VulnerableDependencySchema[]> {
   const vulnerableDeps: VulnerableDependencySchema[] = [];
   const dependencyNames = Object.keys(dependencies);
 
-  for (const cve of mockCVEs) {
-    for (const productName of cve.affectedProducts) {
-      // In a real app, this matching would be more sophisticated, likely using a dedicated vulnerability DB
-      // and checking version compatibility. For this prototype, we'll use simple name matching.
-      const matchedDep = dependencyNames.find(depName => productName.toLowerCase().includes(depName.toLowerCase()));
-      if (matchedDep) {
-        vulnerableDeps.push({
-          packageName: matchedDep,
-          version: dependencies[matchedDep],
-          cveId: cve.id,
-          severity: cve.severity,
-          summary: cve.description.substring(0, 150) + '...',
-        });
-        // For simplicity, we match the first found CVE per package. A real app would find all.
-        break; 
-      }
-    }
+  if(dependencyNames.length === 0) {
+      return [];
   }
+
+  // This is not perfectly efficient as it queries for each dependency.
+  // A real-world, high-performance app would use a dedicated vulnerability database
+  // or a more complex query structure.
+  for(const depName of dependencyNames) {
+      const q = query(collection(db, 'cves'), where('affectedProducts', 'array-contains', depName), limit(1));
+      const snapshot = await getDocs(q);
+      
+      if (!snapshot.empty) {
+          const cve = { id: snapshot.docs[0].id, ...snapshot.docs[0].data()} as CVE;
+          vulnerableDeps.push({
+              packageName: depName,
+              version: dependencies[depName],
+              cveId: cve.id,
+              severity: cve.severity,
+              summary: cve.description.substring(0, 150) + '...',
+          });
+      }
+  }
+
   return vulnerableDeps;
 }
 
@@ -93,7 +99,7 @@ const analyzeDependenciesFlow = ai.defineFlow(
       const packageJson = JSON.parse(packageJsonContent);
       const dependencies = { ...packageJson.dependencies, ...packageJson.devDependencies };
       
-      const vulnerableDeps = findVulnerabilitiesForDependencies(dependencies);
+      const vulnerableDeps = await findVulnerabilitiesForDependencies(dependencies);
 
       if (vulnerableDeps.length === 0) {
         return {

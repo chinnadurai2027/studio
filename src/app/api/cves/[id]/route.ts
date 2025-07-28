@@ -1,20 +1,27 @@
+
 import { NextResponse } from 'next/server';
-import { mockCVEs } from '@/lib/mock-data-temp';
+import { db } from '@/lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { CVE } from '@/types/cve';
 
 export async function GET(
   request: Request,
   { params }: { params: { id: string } }
 ) {
-  // In a real application, you would fetch this data from your database
-  // which is populated by a CVE data source like the NVD.
-  const { id } = params;
-  
-  // Using temporary mock data. Replace with your actual data fetching logic.
-  const cve = mockCVEs.find((cve) => cve.id === id);
+  try {
+    const { id } = params;
+    
+    const docRef = doc(db, 'cves', id);
+    const docSnap = await getDoc(docRef);
 
-  if (cve) {
-    return NextResponse.json(cve);
-  } else {
-    return new NextResponse('CVE not found', { status: 404 });
+    if (docSnap.exists()) {
+      const cve = { id: docSnap.id, ...docSnap.data() } as CVE;
+      return NextResponse.json(cve);
+    } else {
+      return new NextResponse('CVE not found', { status: 404 });
+    }
+  } catch (error) {
+    console.error(`Error fetching CVE ${params.id} from Firestore:`, error);
+    return new NextResponse('Error fetching data from database.', { status: 500 });
   }
 }
