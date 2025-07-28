@@ -57,7 +57,7 @@ function calculateStats(cves: CVE[]): CVEStats {
       }
       
       if (cve.cweId && cve.cweId !== 'N/A') {
-        cweCounts[cve.cweId] = (cweCounts[cweId] || 0) + 1;
+        cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
       }
     });
     
@@ -91,15 +91,15 @@ export function DashboardContent() {
         setError(null);
         
         const endDate = new Date();
-        const startDate = subDays(endDate, 365); // Fetch for a year to populate charts
+        const startDate = subDays(endDate, 30);
 
-        const pubStartDate = format(startDate, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
-        const pubEndDate = format(endDate, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
-
-        const res = await fetch(`/api/nvd?pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}`);
+        const pubStartDate = format(startDate, "yyyy-MM-dd'T'00:00:00.000");
+        const pubEndDate = format(endDate, "yyyy-MM-dd'T'23:59:59.999");
+        
+        const res = await fetch(`/api/nvd?pubStartDate=${encodeURIComponent(pubStartDate)}&pubEndDate=${encodeURIComponent(pubEndDate)}`);
 
         if (!res.ok) {
-            let errorMsg = `Failed to fetch CVEs: ${res.statusText}`;
+            let errorMsg = `Failed to fetch data from NVD API.`;
             try {
                 const errorData = await res.json();
                 if(errorData.message && errorData.message.includes('API key')) {
@@ -169,12 +169,12 @@ export function DashboardContent() {
             icon={<ShieldAlert className="text-red-500" />}
             />
             <SummaryCard
-            title="Top Affected Product (365d)"
+            title="Top Affected Product (30d)"
             value={stats?.mostAffectedProduct || "-"}
             icon={<Package className="text-primary" />}
             />
             <SummaryCard
-            title="Most Common Weakness (365d)"
+            title="Most Common Weakness (30d)"
             value={stats?.mostCommonCwe || "-"}
             icon={<AlertCircle className="text-accent" />}
             />

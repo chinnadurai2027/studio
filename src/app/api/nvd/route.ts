@@ -13,16 +13,24 @@ export async function GET(request: Request) {
 
     try {
         const { searchParams } = new URL(request.url);
-        const resultsPerPage = searchParams.get('resultsPerPage') || '100';
+        const params = new URLSearchParams();
 
-        let url = `${NVD_API_URL}?resultsPerPage=${resultsPerPage}`;
+        // Add parameters to the proxy request if they exist
+        const resultsPerPage = searchParams.get('resultsPerPage');
+        if (resultsPerPage) params.append('resultsPerPage', resultsPerPage);
 
         const pubStartDate = searchParams.get('pubStartDate');
+        if (pubStartDate) params.append('pubStartDate', pubStartDate);
+        
         const pubEndDate = searchParams.get('pubEndDate');
-
-        if(pubStartDate && pubEndDate) {
-            url += `&pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}`;
+        if (pubEndDate) params.append('pubEndDate', pubEndDate);
+        
+        // If no other parameters are set, fetch a default number of results
+        if (!params.toString()) {
+            params.append('resultsPerPage', '100');
         }
+
+        const url = `${NVD_API_URL}?${params.toString()}`;
         
         const response = await fetch(url, { headers: { 'apiKey': API_KEY } });
 
