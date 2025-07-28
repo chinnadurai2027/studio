@@ -1,10 +1,19 @@
 
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { BookOpen } from 'lucide-react';
 
 export default function DocumentationPage() {
   return (
     <div className="p-4 md:p-6 grid gap-6">
-      <h1 className="text-3xl font-bold tracking-tight font-headline">Documentation</h1>
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight font-headline flex items-center gap-2">
+          <BookOpen className="w-8 h-8 text-primary" />
+          Documentation
+        </h1>
+        <p className="text-muted-foreground">
+          Your guide to understanding and utilizing the VulnLens platform.
+        </p>
+      </div>
       
       <Card>
         <CardHeader>
@@ -15,39 +24,35 @@ export default function DocumentationPage() {
             VulnLens is a powerful CVE (Common Vulnerabilities and Exposures) intelligence platform designed to help you visualize, analyze, and manage security vulnerabilities effectively.
           </p>
           <p>
-            This application provides a centralized dashboard to monitor the latest threats, tools to generate detailed reports, and insights into products affected by vulnerabilities.
+            This application leverages real-time data from the National Vulnerability Database (NVD) and powerful generative AI to provide deep, actionable insights into the security landscape.
           </p>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Features</CardTitle>
+          <CardTitle>Core Features</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6">
           <div>
             <h3 className="font-semibold text-foreground">Dashboard</h3>
-            <p className="text-muted-foreground">Get a quick overview of the latest CVEs, critical vulnerabilities, and other key statistics.</p>
+            <p className="text-muted-foreground">Your command center for a high-level overview of the latest CVEs, critical vulnerabilities, and key trends.</p>
           </div>
           <div>
-            <h3 className="font-semibold text-foreground">Vulnerabilities</h3>
-            <p className="text-muted-foreground">A comprehensive and searchable feed of all vulnerabilities. Click on any CVE to see detailed information.</p>
+            <h3 className="font-semibold text-foreground">Vulnerability Feed</h3>
+            <p className="text-muted-foreground">A comprehensive, real-time, and searchable feed of all vulnerabilities. Click on any CVE to see detailed information and run AI analyses.</p>
+          </div>
+           <div>
+            <h3 className="font-semibold text-foreground">Weakness Analysis</h3>
+            <p className="text-muted-foreground">Aggregate vulnerabilities by their root cause (CWE) to identify systemic weaknesses and trends in your environment or the industry at large.</p>
           </div>
           <div>
-            <h3 className="font-semibold text-foreground">Reports</h3>
-            <p className="text-muted-foreground">Generate and download PDF reports for vulnerabilities within a specified date range.</p>
-          </div>
-          <div>
-            <h3 className="font-semibold text-foreground">AI Reporter</h3>
-            <p className="text-muted-foreground">Leverage generative AI to create insightful summaries and analyses of vulnerability data, helping you understand trends and prioritize fixes.</p>
+            <h3 className="font-semibold text-foreground">AI-Powered Analysis Tools</h3>
+            <p className="text-muted-foreground">VulnLens includes a suite of AI tools to go beyond the data, including a Report Generator, Supply Chain Analyzer, Threat Focus, and Predictive Analysis to help you stay ahead of threats.</p>
           </div>
           <div>
             <h3 className="font-semibold text-foreground">Affected Products</h3>
             <p className="text-muted-foreground">View a list of all products that have associated CVEs in the database, helping you track risk for specific software.</p>
-          </div>
-           <div>
-            <h3 className="font-semibold text-foreground">Authentication</h3>
-            <p className="text-muted-foreground">User authentication is handled via Firebase, securing the application and ensuring that only authorized users can access the dashboard.</p>
           </div>
         </CardContent>
       </Card>

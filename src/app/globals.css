@@ -8,7 +8,7 @@ body {
 
 @layer base {
   :root {
-    --background: 210 100% 98%; /* Light Alice Blue */
+    --background: 210 100% 98%; /* Alice Blue-esque */
     --foreground: 222.2 84% 4.9%;
     --card: 210 100% 100%; /* White */
     --card-foreground: 222.2 84% 4.9%;

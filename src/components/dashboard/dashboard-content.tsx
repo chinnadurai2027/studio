@@ -57,7 +57,7 @@ function calculateStats(cves: CVE[]): CVEStats {
       }
       
       if (cve.cweId && cve.cweId !== 'N/A') {
-        cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
+        cweCounts[cweId] = (cweCounts[cweId] || 0) + 1;
       }
     });
     
@@ -91,7 +91,7 @@ export function DashboardContent() {
         setError(null);
         
         const endDate = new Date();
-        const startDate = subDays(endDate, 30);
+        const startDate = subDays(endDate, 365); // Fetch for a year to populate charts
 
         const pubStartDate = format(startDate, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
         const pubEndDate = format(endDate, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
@@ -153,25 +153,28 @@ export function DashboardContent() {
 
   return (
     <div className="p-4 md:p-6 grid gap-6">
-        <h1 className="text-3xl font-bold tracking-tight font-headline">Dashboard Overview</h1>
+        <div className="space-y-2">
+            <h1 className="text-3xl font-bold tracking-tight font-headline">Dashboard</h1>
+            <p className="text-muted-foreground">Your real-time command center for vulnerability intelligence.</p>
+        </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
-            title="CVEs Today"
+            title="CVEs Published Today"
             value={stats?.totalToday.toString() || "0"}
             icon={<ShieldCheck className="text-green-500" />}
             />
             <SummaryCard
-            title="Critical (7d)"
+            title="Critical Threats (Last 7 Days)"
             value={stats?.criticalThisWeek.toString() || "0"}
             icon={<ShieldAlert className="text-red-500" />}
             />
             <SummaryCard
-            title="Most Affected Product"
+            title="Top Affected Product (365d)"
             value={stats?.mostAffectedProduct || "-"}
             icon={<Package className="text-primary" />}
             />
             <SummaryCard
-            title="Most Common CWE"
+            title="Most Common Weakness (365d)"
             value={stats?.mostCommonCwe || "-"}
             icon={<AlertCircle className="text-accent" />}
             />
@@ -187,7 +190,10 @@ export function DashboardContent() {
 function DashboardSkeleton() {
     return (
         <div className="grid gap-6">
-            <Skeleton className="h-9 w-64" />
+            <div className="space-y-2">
+                <Skeleton className="h-9 w-48" />
+                <Skeleton className="h-5 w-80" />
+            </div>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 <Skeleton className="h-32 rounded-xl" />
                 <Skeleton className="h-32 rounded-xl" />
