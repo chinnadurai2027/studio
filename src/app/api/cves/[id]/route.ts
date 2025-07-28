@@ -1,6 +1,7 @@
 
+
 import { NextResponse } from 'next/server';
-import db from '@/lib/firebase-admin';
+import { getDb } from '@/lib/firebase-admin';
 import { CVE } from '@/types/cve';
 
 export async function GET(
@@ -8,6 +9,7 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
+    const db = getDb();
     const { id } = params;
     
     const docRef = db.collection('cves').doc(id);

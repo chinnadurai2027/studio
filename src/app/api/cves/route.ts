@@ -1,10 +1,11 @@
 
 import { NextResponse } from 'next/server';
-import db from '@/lib/firebase-admin';
+import { getDb } from '@/lib/firebase-admin';
 import { CVE } from '@/types/cve';
 
 export async function GET(request: Request) {
   try {
+    const db = getDb();
     const { searchParams } = new URL(request.url);
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
@@ -28,7 +29,7 @@ export async function GET(request: Request) {
       total: cves.length,
     });
   } catch (error) {
-    console.error("Error fetching CVEs from Firestore:", error);
+    console.error("[API_CVES_ERROR]", error);
     return new NextResponse(JSON.stringify({ message: 'Error fetching data from database.', error: (error as Error).message }), { status: 500, headers: { 'Content-Type': 'application/json' }});
   }
 }

@@ -2,18 +2,19 @@
 'use server';
 
 import { NextResponse } from 'next/server';
-import db from '@/lib/firebase-admin';
+import { getDb } from '@/lib/firebase-admin';
 import { subDays, startOfDay, isSameDay } from 'date-fns';
 import { CVE } from '@/types/cve';
 
 export async function GET() {
   try {
+    const db = getDb();
     const cvesCollection = db.collection('cves');
     
     // Fetch the last 500 CVEs to perform calculations
     const cvesQuery = cvesCollection.orderBy('publishedDate', 'desc').limit(500);
     const allCvesSnapshot = await cvesQuery.get();
-    const allCves: CVE[] = allCvesSnapshot.docs.map(doc => doc.data() as CVE);
+    const allCves: CVE[] = allCvesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CVE));
 
     if (allCves.length === 0) {
         return NextResponse.json({
@@ -78,7 +79,7 @@ export async function GET() {
     
     return NextResponse.json(stats);
   } catch (error) {
-    console.error("Error fetching stats from Firestore:", error);
+    console.error("[API_STATS_ERROR]", error);
     const errorResponse = {
       message: 'Error fetching statistics data from database.',
       error: error instanceof Error ? error.message : String(error)
