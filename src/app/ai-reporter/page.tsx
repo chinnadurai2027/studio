@@ -199,7 +199,7 @@ export default function AiReporterPage() {
              {report && !loading && (
                 <Button onClick={handleDownloadReport} variant="outline" size="sm">
                     <Download className="mr-2 h-4 w-4" />
-                    Download
+                    Download PDF
                 </Button>
             )}
           </CardHeader>

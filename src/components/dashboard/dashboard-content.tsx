@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 
 export function DashboardContent() {
   const [stats, setStats] = useState<CVEStats | null>(null);
