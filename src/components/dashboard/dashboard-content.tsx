@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { subDays, isToday, parseISO } from 'date-fns';
+import { subDays, isToday, parseISO, format } from 'date-fns';
 import { Alert, AlertDescription } from "../ui/alert";
 
 
@@ -90,7 +90,13 @@ export function DashboardContent() {
         setLoading(true);
         setError(null);
         
-        const res = await fetch('/api/nvd?resultsPerPage=500');
+        const endDate = new Date();
+        const startDate = subDays(endDate, 30);
+
+        const pubStartDate = format(startDate, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
+        const pubEndDate = format(endDate, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
+
+        const res = await fetch(`/api/nvd?pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}&resultsPerPage=2000`);
 
         if (!res.ok) {
             let errorMsg = `Failed to fetch CVEs: ${res.statusText}`;
