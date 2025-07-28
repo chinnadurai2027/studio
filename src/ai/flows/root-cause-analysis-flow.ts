@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { mockCVEs } from '@/lib/mock-data-temp';
 import { CVE } from '@/types/cve';
 
-export const CweAnalysisInputSchema = z.object({
+const CweAnalysisInputSchema = z.object({
   cweId: z.string().describe("The Common Weakness Enumeration ID, e.g., 'CWE-89'."),
 });
 export type CweAnalysisInput = z.infer<typeof CweAnalysisInputSchema>;
@@ -29,7 +29,7 @@ const SusceptibleProductSchema = z.object({
     reasoning: z.string().describe("A brief explanation for why this product is considered susceptible, based on the CVE data."),
 });
 
-export const CweAnalysisOutputSchema = z.object({
+const CweAnalysisOutputSchema = z.object({
   fundamentalCause: z.string().describe("A detailed explanation of the weakness's root cause from a technical perspective."),
   commonPatterns: z.array(CommonPatternSchema).describe("A list of common patterns or trends observed across all CVEs with this CWE."),
   susceptibleProducts: z.array(SusceptibleProductSchema).describe("A list of products that frequently exhibit this type of vulnerability."),
