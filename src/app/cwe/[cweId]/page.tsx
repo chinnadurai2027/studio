@@ -12,8 +12,7 @@ import { Siren, Package, CheckCircle, AlertTriangle, Lightbulb, ArrowLeft, Exter
 import { useToast } from '@/hooks/use-toast';
 import { generateCweAnalysis, CweAnalysisOutput } from '@/ai/flows/root-cause-analysis-flow';
 
-export default function CweAnalysisPage({ params }: { params: { cweId: string } }) {
-    const { cweId } = params;
+function CweAnalysisClient({ cweId }: { cweId: string }) {
     const [loading, setLoading] = useState(true);
     const [analysis, setAnalysis] = useState<CweAnalysisOutput | null>(null);
     const { toast } = useToast();
@@ -177,4 +176,8 @@ function AnalysisSkeleton() {
             </div>
         </div>
     );
+}
+
+export default function CweAnalysisPage({ params }: { params: { cweId: string } }) {
+    return <CweAnalysisClient cweId={params.cweId} />;
 }
