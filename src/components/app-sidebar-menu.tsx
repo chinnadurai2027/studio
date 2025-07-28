@@ -12,6 +12,7 @@ import {
     Siren,
     PackageCheck,
     Target,
+    BrainCircuit,
 } from "lucide-react";
 
 import {
@@ -26,7 +27,7 @@ const menuItems = [
   { href: "/weaknesses", label: "Weakness Analysis", icon: Siren },
   { href: "/supply-chain", label: "Supply Chain", icon: PackageCheck },
   { href: "/threat-focus", label: "Threat Focus", icon: Target },
-  { href: "/reports", label: "Reports", icon: BarChart },
+  { href: "/predictive-analysis", label: "Predictive Analysis", icon: BrainCircuit },
   { href: "/ai-reporter", label: "AI Reporter", icon: Sparkles },
   { href: "/docs", label: "Documentation", icon: Book },
 ];
