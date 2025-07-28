@@ -42,31 +42,37 @@ async function findVulnerabilitiesForDependencies(dependencies: { [key: string]:
     throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
   }
 
-  const vulnerableDeps: VulnerableDependencySchema[] = [];
   const dependencyNames = Object.keys(dependencies);
 
-  if(dependencyNames.length === 0) {
-      return [];
+  if (dependencyNames.length === 0) {
+    return [];
   }
 
-  // This is not perfectly efficient as it queries for each dependency.
-  // A real-world, high-performance app would use a dedicated vulnerability database
-  // or a more complex query structure.
-  for(const depName of dependencyNames) {
-      const q = query(collection(db, 'cves'), where('affectedProducts', 'array-contains', depName), limit(1));
-      const snapshot = await getDocs(q);
-      
-      if (!snapshot.empty) {
-          const cve = { id: snapshot.docs[0].id, ...snapshot.docs[0].data()} as CVE;
-          vulnerableDeps.push({
-              packageName: depName,
-              version: dependencies[depName],
-              cveId: cve.id,
-              severity: cve.severity,
-              summary: cve.description.substring(0, 150) + '...',
-          });
+  // To stay within query limits, we may need to batch this if the list is very large.
+  // For this app, we'll query for all dependencies that are present in the 'affectedProducts' field.
+  const q = query(collection(db, 'cves'), where('affectedProducts', 'array-contains-any', dependencyNames));
+  const snapshot = await getDocs(q);
+
+  const vulnerableDeps: VulnerableDependencySchema[] = [];
+
+  snapshot.forEach(doc => {
+      const cve = { id: doc.id, ...doc.data() } as CVE;
+      // Find which of our dependencies this CVE affects
+      const affectedUserDeps = cve.affectedProducts.filter(product => dependencyNames.includes(product));
+
+      for (const depName of affectedUserDeps) {
+           // Avoid adding duplicates if a package has multiple CVEs in the result set
+           if (!vulnerableDeps.some(v => v.packageName === depName)) {
+                vulnerableDeps.push({
+                    packageName: depName,
+                    version: dependencies[depName],
+                    cveId: cve.id,
+                    severity: cve.severity,
+                    summary: cve.description.substring(0, 150) + '...',
+                });
+           }
       }
-  }
+  });
 
   return vulnerableDeps;
 }
@@ -128,7 +134,9 @@ const analyzeDependenciesFlow = ai.defineFlow(
         throw new Error("Invalid package.json content. Please provide valid JSON.");
       }
       console.error("Error in supply chain flow:", error);
-      throw new Error("Failed to analyze dependencies.");
+      // Pass a more specific error message up to the client
+      const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred during dependency analysis.";
+      throw new Error(errorMessage);
     }
   }
 );
