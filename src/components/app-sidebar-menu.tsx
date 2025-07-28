@@ -11,6 +11,7 @@ import {
     Book,
     Sparkles,
     Target,
+    BrainCircuit,
 } from "lucide-react";
 
 import {
@@ -23,6 +24,7 @@ const menuItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/vulnerabilities", label: "Vulnerabilities", icon: ShieldCheck },
   { href: "/threat-focus", label: "Threat Focus", icon: Target },
+  { href: "/predictive-analysis", label: "Predictive Analysis", icon: BrainCircuit },
   { href: "/reports", label: "Reports", icon: BarChart },
   { href: "/ai-reporter", label: "AI Reporter", icon: Sparkles },
   { href: "/products", label: "Affected Products", icon: Bug },
