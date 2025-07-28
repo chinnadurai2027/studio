@@ -18,6 +18,7 @@ const SyncOutputSchema = z.object({
   totalFetched: z.number(),
   totalWritten: z.number(),
   totalSkipped: z.number(),
+  error: z.optional(z.string()),
 });
 export type SyncOutput = z.infer<typeof SyncOutputSchema>;
 
@@ -101,15 +102,32 @@ const syncNvdDataFlow = ai.defineFlow(
   },
   async () => {
     log("Starting CVE data synchronization flow...");
-
-    if (!API_KEY) {
-        throw new Error("NVD_API_KEY is not set in environment variables.");
-    }
     
     const db = getDb();
     if (!db) {
-      throw new Error("Firestore database is not initialized. Please ensure your `service-account.json` file is correctly set up in the project root.");
+        const errorMessage = "Firestore database is not initialized. Please ensure your `service-account.json` file is correctly set up in the project root.";
+        log(`ERROR: ${errorMessage}`);
+        return {
+            status: "Error",
+            totalFetched: 0,
+            totalWritten: 0,
+            totalSkipped: 0,
+            error: errorMessage,
+        };
     }
+    
+    if (!API_KEY) {
+        const errorMessage = "NVD_API_KEY is not set in environment variables.";
+        log(`ERROR: ${errorMessage}`);
+        return {
+            status: "Error",
+            totalFetched: 0,
+            totalWritten: 0,
+            totalSkipped: 0,
+            error: errorMessage,
+        };
+    }
+    
     const cvesCollection = db.collection('cves');
     
     let totalFetched = 0;

@@ -22,6 +22,9 @@ export default function SyncPage() {
     setError(null);
     try {
       const response = await syncNvdData();
+      if (response.error) {
+        throw new Error(response.error);
+      }
       setResult(response);
       toast({
         title: "Sync Complete",
@@ -33,7 +36,7 @@ export default function SyncPage() {
       setError(errorMessage);
       toast({
         title: "Sync Failed",
-        description: "Could not connect to the database. See details on the page.",
+        description: "Could not sync data. See details on the page.",
         variant: "destructive",
       });
     } finally {
@@ -63,14 +66,16 @@ export default function SyncPage() {
         <CardContent>
           {error && (
             <Alert variant="destructive" className="mb-4">
-              <AlertTitle>Database Connection Error</AlertTitle>
+              <AlertTitle>Sync Error</AlertTitle>
               <AlertDescription>
                 <p>{error}</p>
-                <p className="mt-2">
-                  Please follow the instructions in the{' '}
-                  <Link href="/docs" className="underline font-semibold">documentation</Link>
-                  {' '}to set up your service account credentials.
-                </p>
+                {error.includes('service-account.json') && (
+                    <p className="mt-2">
+                    Please follow the instructions in the{' '}
+                    <Link href="/docs" className="underline font-semibold">documentation</Link>
+                    {' '}to set up your service account credentials.
+                    </p>
+                )}
               </AlertDescription>
             </Alert>
           )}
@@ -87,7 +92,7 @@ export default function SyncPage() {
         </CardContent>
       </Card>
 
-      {result && (
+      {result && result.status !== "Error" && (
         <Card className="max-w-2xl">
             <CardHeader>
                 <CardTitle>Sync Results</CardTitle>
