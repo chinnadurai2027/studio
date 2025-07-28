@@ -55,23 +55,12 @@ const predictiveAnalysisPrompt = ai.definePrompt({
 const generatePredictiveAnalysisFlow = ai.defineFlow(
   {
     name: 'generatePredictiveAnalysisFlow',
-    inputSchema: z.undefined(),
+    inputSchema: z.object({ cveData: z.string() }),
     outputSchema: PredictiveAnalysisOutputSchema,
   },
-  async () => {
-    // In a real app, you might apply more complex filtering or pull from a larger dataset.
-    const historicalCves = mockCVEs;
-
-    const cveDataString = JSON.stringify(historicalCves.map(cve => ({
-        id: cve.id,
-        severity: cve.severity,
-        cweId: cve.cweId,
-        publishedDate: cve.publishedDate,
-        affectedProducts: cve.affectedProducts,
-    })), null, 2);
-
+  async ({ cveData }) => {
     const { output } = await predictiveAnalysisPrompt({
-        cveData: cveDataString,
+        cveData: cveData,
     });
     
     return output!;
@@ -79,6 +68,16 @@ const generatePredictiveAnalysisFlow = ai.defineFlow(
 );
 
 export async function generatePredictiveAnalysis(): Promise<PredictiveAnalysisOutput> {
-  return generatePredictiveAnalysisFlow();
-}
+  // In a real app, you might apply more complex filtering or pull from a larger dataset.
+  const historicalCves = mockCVEs;
 
+  const cveDataString = JSON.stringify(historicalCves.map(cve => ({
+      id: cve.id,
+      severity: cve.severity,
+      cweId: cve.cweId,
+      publishedDate: cve.publishedDate,
+      affectedProducts: cve.affectedProducts,
+  })), null, 2);
+
+  return generatePredictiveAnalysisFlow({cveData: cveDataString});
+}
