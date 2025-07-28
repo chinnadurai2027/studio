@@ -14,7 +14,6 @@ import {
     Target,
     BrainCircuit,
     Bug,
-    DatabaseZap,
 } from "lucide-react";
 
 import {
@@ -34,7 +33,6 @@ const menuItems = [
   { href: "/ai-reporter", label: "AI Reporter", icon: Sparkles },
   { href: "/products", label: "Affected Products", icon: Bug },
   { href: "/docs", label: "Documentation", icon: Book },
-  { href: "/admin/sync", label: "Sync Center", icon: DatabaseZap },
 ];
 
 export function AppSidebarMenu() {
