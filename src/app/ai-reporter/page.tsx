@@ -8,11 +8,14 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter }
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
-import { Calendar as CalendarIcon, Sparkles, Loader2 } from 'lucide-react';
+import { Calendar as CalendarIcon, Sparkles, Loader2, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { generateReport, GenerateReportOutput } from '@/ai/flows/report-flow';
 import { Skeleton } from '@/components/ui/skeleton';
+import { jsPDF } from 'jspdf';
+import 'jspdf-autotable';
+
 
 export default function AiReporterPage() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
@@ -48,6 +51,66 @@ export default function AiReporterPage() {
     } finally {
       setLoading(false);
     }
+  };
+  
+  const handleDownloadReport = () => {
+    if (!report || !dateRange?.from || !dateRange?.to) {
+        toast({
+            title: "No report to download",
+            description: "Please generate a report first.",
+            variant: "destructive"
+        });
+        return;
+    }
+
+    const doc = new jsPDF();
+    const margin = 14;
+    let yPos = 20;
+
+    doc.setFontSize(16);
+    doc.text("AI-Generated Vulnerability Report", margin, yPos);
+    yPos += 8;
+    
+    doc.setFontSize(10);
+    doc.text(`Date Range: ${format(dateRange.from, "LLL dd, y")} to ${format(dateRange.to, "LLL dd, y")}`, margin, yPos);
+    yPos += 15;
+
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text("Executive Summary", margin, yPos);
+    yPos += 7;
+    
+    doc.setFont('helvetica', 'normal');
+    const summaryLines = doc.splitTextToSize(report.executiveSummary, 180);
+    doc.text(summaryLines, margin, yPos);
+    yPos += summaryLines.length * 5 + 10;
+    
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text("Key Findings", margin, yPos);
+    yPos += 7;
+
+    doc.setFont('helvetica', 'normal');
+    (doc as any).autoTable({
+        startY: yPos,
+        body: report.keyFindings.map(finding => [finding]),
+        theme: 'grid',
+        headStyles: {
+            fillColor: [255, 255, 255],
+            textColor: 0,
+            lineWidth: 0
+        },
+        styles: {
+            cellPadding: 2,
+            fontSize: 10,
+        },
+        columnStyles: {
+            0: { cellWidth: 180 },
+        },
+        showHead: 'never',
+    });
+
+    doc.save(`ai-vulnerability-report-${format(new Date(), "yyyy-MM-dd")}.pdf`);
   };
 
   return (
@@ -127,17 +190,25 @@ export default function AiReporterPage() {
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Generated Report</CardTitle>
-            <CardDescription>This is the AI-generated summary of the vulnerabilities.</CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+                <CardTitle>Generated Report</CardTitle>
+                <CardDescription>This is the AI-generated summary of the vulnerabilities.</CardDescription>
+            </div>
+             {report && !loading && (
+                <Button onClick={handleDownloadReport} variant="outline" size="sm">
+                    <Download className="mr-2 h-4 w-4" />
+                    Download
+                </Button>
+            )}
           </CardHeader>
           <CardContent>
             {loading && (
               <div className="space-y-4">
-                <Skeleton className="h-4 w-1/4" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-6 mb-2 w-1/4" />
+                <Skeleton className="h-32 w-full" />
+                <Skeleton className="h-6 mt-4 mb-2 w-1/4" />
+                <Skeleton className="h-48 w-full" />
               </div>
             )}
             {!loading && !report && (
