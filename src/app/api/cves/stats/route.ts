@@ -25,9 +25,7 @@ export async function GET() {
     const criticalSnapshot = await getDocs(criticalQuery);
     const criticalThisWeek = criticalSnapshot.size;
 
-    // This is computationally expensive and not ideal for a serverless function.
-    // In a real app, this would be pre-calculated or handled by a more powerful backend.
-    // For this prototype, we'll fetch all and calculate in memory, which is NOT scalable.
+    // Fetch all CVEs to calculate stats. This is NOT scalable for production but works for this prototype.
     const allCvesSnapshot = await getDocs(query(collection(db, 'cves'), limit(500)));
     const allCves: CVE[] = allCvesSnapshot.docs.map(doc => doc.data() as CVE);
     
@@ -35,12 +33,16 @@ export async function GET() {
     if (allCves.length > 0) {
         const productCounts: { [key: string]: number } = {};
         allCves.forEach(cve => {
-            if (cve.affectedProducts && Array.isArray(cve.affectedProducts)) {
+            // Safely check if affectedProducts exists and is an array
+            if (Array.isArray(cve.affectedProducts)) {
                 cve.affectedProducts.forEach(product => {
-                    productCounts[product] = (productCounts[product] || 0) + 1;
+                    if (product) { // Ensure product is not null or empty
+                        productCounts[product] = (productCounts[product] || 0) + 1;
+                    }
                 });
             }
         });
+
         if (Object.keys(productCounts).length > 0) {
             mostAffectedProduct = Object.keys(productCounts).reduce((a, b) => productCounts[a] > productCounts[b] ? a : b);
         }
@@ -50,10 +52,12 @@ export async function GET() {
     if (allCves.length > 0) {
         const cweCounts: { [key: string]: number } = {};
         allCves.forEach(cve => {
+            // Safely check if cweId exists
             if (cve.cweId) {
                 cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
             }
         });
+
         if (Object.keys(cweCounts).length > 0) {
             mostCommonCwe = Object.keys(cweCounts).reduce((a, b) => cweCounts[a] > cweCounts[b] ? a : b);
         }
@@ -69,6 +73,7 @@ export async function GET() {
     return NextResponse.json(stats);
   } catch (error) {
     console.error("Error fetching stats from Firestore:", error);
-    return new NextResponse('Error fetching data from database.', { status: 500 });
+    // Ensure a proper 500 response is sent on error
+    return new NextResponse('Error fetching statistics data from database.', { status: 500 });
   }
 }
