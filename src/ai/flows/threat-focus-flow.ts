@@ -35,7 +35,7 @@ export type ThreatFocusOutput = z.infer<typeof ThreatFocusOutputSchema>;
 async function findRelevantCves(technologies: string[]): Promise<CVE[]> {
     const db = getDb();
     if (!db) {
-        throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
+        return [];
     }
     if (technologies.length === 0) {
         return [];

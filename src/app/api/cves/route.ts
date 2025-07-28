@@ -6,7 +6,7 @@ import { CVE } from '@/types/cve';
 export async function GET(request: Request) {
   const db = getDb();
   if (!db) {
-    console.warn('Database not initialized, returning empty list.');
+    console.warn('Database not initialized, returning empty list for /api/cves.');
     return NextResponse.json({
       cves: [],
       total: 0,

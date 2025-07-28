@@ -72,7 +72,7 @@ const generateCweAnalysisFlow = ai.defineFlow(
   async ({ cweId }) => {
     const db = getDb();
     if (!db) {
-      throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
+        throw new Error(`No CVE data found for CWE ${cweId}`);
     }
     const cvesCollection = collection(db, 'cves');
     const q = query(cvesCollection, where('cweId', '==', cweId));

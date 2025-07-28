@@ -9,7 +9,7 @@ import { CVE } from '@/types/cve';
 export async function GET() {
   const db = getDb();
   if (!db) {
-    console.warn('Database not initialized, returning default stats.');
+    console.warn('Database not initialized, returning default stats for /api/cves/stats.');
     return NextResponse.json({
         totalToday: 0,
         criticalThisWeek: 0,

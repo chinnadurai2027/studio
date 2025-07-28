@@ -175,4 +175,3 @@ const syncNvdDataFlow = ai.defineFlow(
 export async function syncNvdData(): Promise<SyncOutput> {
   return syncNvdDataFlow();
 }
-
