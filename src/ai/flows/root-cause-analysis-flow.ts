@@ -11,8 +11,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { getDb } from '@/lib/firebase-admin';
-import { collection, getDocs, query, where } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
 const CweAnalysisInputSchema = z.object({
@@ -62,6 +60,59 @@ const cweAnalysisPrompt = ai.definePrompt({
   `,
 });
 
+// Duplicating this helper here to avoid circular dependencies and keep flow self-contained.
+function transformNvdToCve(nvdCve: any): CVE | null {
+    try {
+        const { cve } = nvdCve;
+        if (!cve) return null;
+
+        const cvssV31 = cve.metrics?.cvssMetricV31?.[0];
+        if (!cvssV31) return null;
+
+        const description = cve.descriptions.find((d: any) => d.lang === 'en')?.value || 'No description available.';
+        const cweId = cve.weaknesses?.[0]?.description?.[0]?.value || 'N/A';
+        
+        const affectedProducts: string[] = [];
+        if (cve.configurations && cve.configurations.length > 0) {
+             for (const config of cve.configurations) {
+                 if(config.nodes && config.nodes.length > 0) {
+                    for(const node of config.nodes) {
+                        if(node.cpeMatch && node.cpeMatch.length > 0) {
+                            for(const cpe of node.cpeMatch) {
+                                try {
+                                    const parts = cpe.criteria.split(':');
+                                    if(parts.length > 4) {
+                                        const vendor = parts[3];
+                                        const product = parts[4];
+                                        const formattedName = `${vendor.charAt(0).toUpperCase() + vendor.slice(1)} ${product.charAt(0).toUpperCase() + product.slice(1)}`;
+                                        if(!affectedProducts.includes(formattedName)) {
+                                            affectedProducts.push(formattedName);
+                                        }
+                                    }
+                                } catch (e) { /* ignore */ }
+                            }
+                        }
+                    }
+                 }
+             }
+        }
+        if (affectedProducts.length === 0) affectedProducts.push("N/A");
+
+        return {
+            id: cve.id,
+            description,
+            cvssScore: cvssV31.cvssData.baseScore,
+            severity: cvssV31.cvssData.baseSeverity as CVE['severity'],
+            publishedDate: cve.published,
+            affectedProducts: affectedProducts,
+            cweId: cweId,
+            references: cve.references.map((r: any) => r.url),
+        };
+    } catch (error) {
+        return null;
+    }
+}
+
 
 const generateCweAnalysisFlow = ai.defineFlow(
   {
@@ -70,18 +121,20 @@ const generateCweAnalysisFlow = ai.defineFlow(
     outputSchema: CweAnalysisOutputSchema,
   },
   async ({ cweId }) => {
-    const db = getDb();
-    if (!db) {
-        throw new Error(`No CVE data found for CWE ${cweId}`);
+    // NVD API doesn't support filtering by CWE directly in a single call.
+    // Fetch a broad set of recent vulnerabilities and then filter.
+    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1000`;
+    const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! }});
+    if (!response.ok) {
+        throw new Error(`Failed to fetch CVE data from NVD for CWE analysis.`);
     }
-    const cvesCollection = collection(db, 'cves');
-    const q = query(cvesCollection, where('cweId', '==', cweId));
-    const snapshot = await getDocs(q);
-    const relevantCves = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CVE));
 
+    const data = await response.json();
+    const allCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
+    const relevantCves = allCves.filter(cve => cve.cweId === cweId);
 
     if (relevantCves.length === 0) {
-        throw new Error(`No CVE data found for CWE ${cweId}`);
+        throw new Error(`No CVE data found for CWE ${cweId} in the last 1000 entries from NVD.`);
     }
 
     const cveDataString = JSON.stringify(relevantCves.map(cve => ({
@@ -100,7 +153,6 @@ const generateCweAnalysisFlow = ai.defineFlow(
     return output!;
   }
 );
-
 
 export async function generateCweAnalysis(input: CweAnalysisInput): Promise<CweAnalysisOutput> {
   return generateCweAnalysisFlow(input);

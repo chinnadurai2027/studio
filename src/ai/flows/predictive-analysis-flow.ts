@@ -10,8 +10,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { getDb } from '@/lib/firebase-admin';
-import { collection, getDocs, query, limit, orderBy } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
 const EmergingThreatSchema = z.object({
@@ -53,6 +51,60 @@ const predictiveAnalysisPrompt = ai.definePrompt({
   `,
 });
 
+// Duplicating this helper here to avoid circular dependencies and keep flow self-contained.
+function transformNvdToCve(nvdCve: any): CVE | null {
+    try {
+        const { cve } = nvdCve;
+        if (!cve) return null;
+
+        const cvssV31 = cve.metrics?.cvssMetricV31?.[0];
+        if (!cvssV31) return null;
+
+        const description = cve.descriptions.find((d: any) => d.lang === 'en')?.value || 'No description available.';
+        const cweId = cve.weaknesses?.[0]?.description?.[0]?.value || 'N/A';
+        
+        const affectedProducts: string[] = [];
+        if (cve.configurations && cve.configurations.length > 0) {
+             for (const config of cve.configurations) {
+                 if(config.nodes && config.nodes.length > 0) {
+                    for(const node of config.nodes) {
+                        if(node.cpeMatch && node.cpeMatch.length > 0) {
+                            for(const cpe of node.cpeMatch) {
+                                try {
+                                    const parts = cpe.criteria.split(':');
+                                    if(parts.length > 4) {
+                                        const vendor = parts[3];
+                                        const product = parts[4];
+                                        const formattedName = `${vendor.charAt(0).toUpperCase() + vendor.slice(1)} ${product.charAt(0).toUpperCase() + product.slice(1)}`;
+                                        if(!affectedProducts.includes(formattedName)) {
+                                            affectedProducts.push(formattedName);
+                                        }
+                                    }
+                                } catch (e) { /* ignore */ }
+                            }
+                        }
+                    }
+                 }
+             }
+        }
+        if (affectedProducts.length === 0) affectedProducts.push("N/A");
+
+        return {
+            id: cve.id,
+            description,
+            cvssScore: cvssV31.cvssData.baseScore,
+            severity: cvssV31.cvssData.baseSeverity as CVE['severity'],
+            publishedDate: cve.published,
+            affectedProducts: affectedProducts,
+            cweId: cweId,
+            references: cve.references.map((r: any) => r.url),
+        };
+    } catch (error) {
+        return null;
+    }
+}
+
+
 const generatePredictiveAnalysisFlow = ai.defineFlow(
   {
     name: 'generatePredictiveAnalysisFlow',
@@ -69,23 +121,22 @@ const generatePredictiveAnalysisFlow = ai.defineFlow(
 );
 
 export async function generatePredictiveAnalysis(): Promise<PredictiveAnalysisOutput> {
-  const db = getDb();
-  if (!db) {
-    throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
+  const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=500`;
+  const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
+  if (!response.ok) {
+      throw new Error('Failed to fetch historical data from NVD for analysis.');
   }
 
-  const cvesQuery = query(collection(db, 'cves'), orderBy('publishedDate', 'desc'), limit(500));
-  const snapshot = await getDocs(cvesQuery);
-  const historicalCves = snapshot.docs.map(doc => doc.data() as CVE);
+  const data = await response.json();
+  const historicalCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
 
   if (historicalCves.length < 10) { // Not enough data for a meaningful analysis
     return {
-      overallOutlook: "Insufficient data for a reliable predictive analysis. Please sync more vulnerability data.",
+      overallOutlook: "Insufficient data for a reliable predictive analysis. The NVD API returned too few results.",
       emergingThreats: [],
       cweHotspots: [],
     }
   }
-
 
   const cveDataString = JSON.stringify(historicalCves.map(cve => ({
       id: cve.id,

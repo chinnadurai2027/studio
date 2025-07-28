@@ -7,6 +7,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
 
 interface ProductVulnerability {
   name: string;
@@ -21,9 +23,9 @@ export default function AffectedProductsPage() {
   useEffect(() => {
     async function fetchAndProcessCVEs() {
       try {
-        const res = await fetch('/api/cves'); 
+        const res = await fetch('/api/nvd'); 
         if (!res.ok) {
-          throw new Error('Failed to fetch vulnerabilities');
+          throw new Error('Failed to fetch vulnerabilities from NVD API.');
         }
         const data = await res.json();
         const cves: CVE[] = data.cves;
@@ -60,7 +62,7 @@ export default function AffectedProductsPage() {
     <div className="p-4 md:p-6 grid gap-6">
       <h1 className="text-3xl font-bold tracking-tight font-headline">Affected Products</h1>
       <p className="text-muted-foreground">
-        A list of products and the number of vulnerabilities associated with them from the database.
+        A list of products and the number of recent vulnerabilities associated with them.
       </p>
 
       <Card>
@@ -76,7 +78,13 @@ export default function AffectedProductsPage() {
               <Skeleton className="h-8 w-full" />
             </div>
           ) : error ? (
-            <div className="text-red-500">{error}</div>
+            <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>
+                    {error}
+                </AlertDescription>
+            </Alert>
           ) : (
             <Table>
               <TableHeader>

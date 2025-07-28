@@ -7,9 +7,10 @@ import { CVE } from '@/types/cve';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Siren } from 'lucide-react';
+import { Siren, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 interface CweSummary {
   id: string;
@@ -22,16 +23,21 @@ interface CweSummary {
 export default function WeaknessesPage() {
     const [cves, setCves] = useState<CVE[]>([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         const fetchCves = async () => {
             try {
                 setLoading(true);
-                const res = await fetch('/api/cves');
+                const res = await fetch('/api/nvd');
+                 if (!res.ok) {
+                    throw new Error("Failed to fetch weaknesses from the NVD API.");
+                }
                 const data = await res.json();
                 setCves(data.cves);
             } catch (error) {
                 console.error("Failed to fetch weaknesses", error);
+                setError(error instanceof Error ? error.message : "An unknown error occurred.");
             } finally {
                 setLoading(false);
             }
@@ -71,7 +77,7 @@ export default function WeaknessesPage() {
                     Weakness Analysis
                 </h1>
                 <p className="text-muted-foreground">
-                    An aggregated view of all Common Weakness Enumerations (CWEs) found in the dataset.
+                    An aggregated view of Common Weakness Enumerations (CWEs) from recent vulnerabilities.
                 </p>
             </div>
             
@@ -89,6 +95,14 @@ export default function WeaknessesPage() {
                             <Skeleton className="h-10 w-full" />
                             <Skeleton className="h-10 w-full" />
                         </div>
+                    ) : error ? (
+                        <Alert variant="destructive">
+                            <AlertCircle className="h-4 w-4" />
+                            <AlertTitle>Error</AlertTitle>
+                            <AlertDescription>
+                                {error}
+                            </AlertDescription>
+                        </Alert>
                     ) : (
                         <Table>
                             <TableHeader>

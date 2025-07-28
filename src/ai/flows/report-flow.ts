@@ -11,8 +11,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { getDb } from '@/lib/firebase-admin';
-import { collection, getDocs, query, where } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 import { format, parseISO } from 'date-fns';
 
@@ -29,19 +27,71 @@ const GenerateReportOutputSchema = z.object({
 export type GenerateReportOutput = z.infer<typeof GenerateReportOutputSchema>;
 
 async function getCvesForDateRange(startDate: string, endDate: string): Promise<CVE[]> {
-    const db = getDb();
-    if (!db) {
-      throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
+    const pubStartDate = new Date(startDate).toISOString();
+    const pubEndDate = new Date(endDate + 'T23:59:59.999Z').toISOString();
+    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}`;
+    
+    const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
+    if (!response.ok) {
+        throw new Error('Failed to fetch data from NVD API.');
     }
-    const cvesCollection = collection(db, 'cves');
-    const q = query(
-        cvesCollection,
-        where('publishedDate', '>=', startDate),
-        where('publishedDate', '<=', endDate + 'T23:59:59.999Z')
-    );
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CVE));
+    const data = await response.json();
+    return (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean);
 }
+
+// Duplicating this helper here to avoid circular dependencies and keep flow self-contained.
+function transformNvdToCve(nvdCve: any): CVE | null {
+    try {
+        const { cve } = nvdCve;
+        if (!cve) return null;
+
+        const cvssV31 = cve.metrics?.cvssMetricV31?.[0];
+        if (!cvssV31) return null;
+
+        const description = cve.descriptions.find((d: any) => d.lang === 'en')?.value || 'No description available.';
+        const cweId = cve.weaknesses?.[0]?.description?.[0]?.value || 'N/A';
+        
+        const affectedProducts: string[] = [];
+        if (cve.configurations && cve.configurations.length > 0) {
+             for (const config of cve.configurations) {
+                 if(config.nodes && config.nodes.length > 0) {
+                    for(const node of config.nodes) {
+                        if(node.cpeMatch && node.cpeMatch.length > 0) {
+                            for(const cpe of node.cpeMatch) {
+                                try {
+                                    const parts = cpe.criteria.split(':');
+                                    if(parts.length > 4) {
+                                        const vendor = parts[3];
+                                        const product = parts[4];
+                                        const formattedName = `${vendor.charAt(0).toUpperCase() + vendor.slice(1)} ${product.charAt(0).toUpperCase() + product.slice(1)}`;
+                                        if(!affectedProducts.includes(formattedName)) {
+                                            affectedProducts.push(formattedName);
+                                        }
+                                    }
+                                } catch (e) { /* ignore */ }
+                            }
+                        }
+                    }
+                 }
+             }
+        }
+        if (affectedProducts.length === 0) affectedProducts.push("N/A");
+
+        return {
+            id: cve.id,
+            description,
+            cvssScore: cvssV31.cvssData.baseScore,
+            severity: cvssV31.cvssData.baseSeverity as CVE['severity'],
+            publishedDate: cve.published,
+            affectedProducts: affectedProducts,
+            cweId: cweId,
+            references: cve.references.map((r: any) => r.url),
+        };
+    } catch (error) {
+        return null;
+    }
+}
+
 
 const reportPrompt = ai.definePrompt({
   name: 'generateReportPrompt',

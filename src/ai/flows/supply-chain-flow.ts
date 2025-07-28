@@ -11,8 +11,6 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { getDb } from '@/lib/firebase-admin';
-import { collection, getDocs, query, where, limit } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
 const SupplyChainInputSchema = z.object({
@@ -35,44 +33,100 @@ const SupplyChainOutputSchema = z.object({
 });
 export type SupplyChainOutput = z.infer<typeof SupplyChainOutputSchema>;
 
+
+// Duplicating this helper here to avoid circular dependencies and keep flow self-contained.
+function transformNvdToCve(nvdCve: any): CVE | null {
+    try {
+        const { cve } = nvdCve;
+        if (!cve) return null;
+
+        const cvssV31 = cve.metrics?.cvssMetricV31?.[0];
+        if (!cvssV31) return null;
+
+        const description = cve.descriptions.find((d: any) => d.lang === 'en')?.value || 'No description available.';
+        const cweId = cve.weaknesses?.[0]?.description?.[0]?.value || 'N/A';
+        
+        const affectedProducts: string[] = [];
+        if (cve.configurations && cve.configurations.length > 0) {
+             for (const config of cve.configurations) {
+                 if(config.nodes && config.nodes.length > 0) {
+                    for(const node of config.nodes) {
+                        if(node.cpeMatch && node.cpeMatch.length > 0) {
+                            for(const cpe of node.cpeMatch) {
+                                try {
+                                    const parts = cpe.criteria.split(':');
+                                    if(parts.length > 4) {
+                                        const vendor = parts[3];
+                                        const product = parts[4];
+                                        const formattedName = `${vendor.charAt(0).toUpperCase() + vendor.slice(1)} ${product.charAt(0).toUpperCase() + product.slice(1)}`;
+                                        if(!affectedProducts.includes(formattedName)) {
+                                            affectedProducts.push(formattedName);
+                                        }
+                                    }
+                                } catch (e) { /* ignore */ }
+                            }
+                        }
+                    }
+                 }
+             }
+        }
+        if (affectedProducts.length === 0) affectedProducts.push("N/A");
+
+        return {
+            id: cve.id,
+            description,
+            cvssScore: cvssV31.cvssData.baseScore,
+            severity: cvssV31.cvssData.baseSeverity as CVE['severity'],
+            publishedDate: cve.published,
+            affectedProducts: affectedProducts,
+            cweId: cweId,
+            references: cve.references.map((r: any) => r.url),
+        };
+    } catch (error) {
+        return null;
+    }
+}
+
+
 // Helper function to find vulnerabilities in dependencies
 async function findVulnerabilitiesForDependencies(dependencies: { [key: string]: string }): Promise<VulnerableDependencySchema[]> {
-  const db = getDb();
-  if (!db) {
-    throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
-  }
-
   const dependencyNames = Object.keys(dependencies);
-
-  if (dependencyNames.length === 0) {
-    return [];
+  if (dependencyNames.length === 0) return [];
+  
+  // The NVD API doesn't support bulk lookup by product name.
+  // We fetch a large number of recent CVEs and filter locally. This is a workaround.
+  const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
+  const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
+  if (!response.ok) {
+    throw new Error('Failed to fetch CVE data from NVD API for dependency scanning.');
   }
 
-  // To stay within query limits, we may need to batch this if the list is very large.
-  // For this app, we'll query for all dependencies that are present in the 'affectedProducts' field.
-  const q = query(collection(db, 'cves'), where('affectedProducts', 'array-contains-any', dependencyNames));
-  const snapshot = await getDocs(q);
+  const data = await response.json();
+  const allCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
 
   const vulnerableDeps: VulnerableDependencySchema[] = [];
+  const lowerCaseDepNames = dependencyNames.map(d => d.toLowerCase());
 
-  snapshot.forEach(doc => {
-      const cve = { id: doc.id, ...doc.data() } as CVE;
-      // Find which of our dependencies this CVE affects
-      const affectedUserDeps = cve.affectedProducts.filter(product => dependencyNames.includes(product));
-
-      for (const depName of affectedUserDeps) {
-           // Avoid adding duplicates if a package has multiple CVEs in the result set
-           if (!vulnerableDeps.some(v => v.packageName === depName)) {
-                vulnerableDeps.push({
-                    packageName: depName,
-                    version: dependencies[depName],
-                    cveId: cve.id,
-                    severity: cve.severity,
-                    summary: cve.description.substring(0, 150) + '...',
-                });
-           }
+  for (const cve of allCves) {
+    for (const affectedProduct of cve.affectedProducts) {
+      const lowerAffectedProduct = affectedProduct.toLowerCase();
+      // Check if any of the user's dependencies are mentioned in the affected products
+      const matchedDepIndex = lowerCaseDepNames.findIndex(depName => lowerAffectedProduct.includes(depName));
+      if (matchedDepIndex !== -1) {
+        const originalDepName = dependencyNames[matchedDepIndex];
+        // Avoid adding duplicates for the same package
+        if (!vulnerableDeps.some(v => v.packageName === originalDepName)) {
+          vulnerableDeps.push({
+            packageName: originalDepName,
+            version: dependencies[originalDepName],
+            cveId: cve.id,
+            severity: cve.severity,
+            summary: cve.description.substring(0, 150) + '...',
+          });
+        }
       }
-  });
+    }
+  }
 
   return vulnerableDeps;
 }
@@ -114,7 +168,7 @@ const analyzeDependenciesFlow = ai.defineFlow(
 
       if (vulnerableDeps.length === 0) {
         return {
-          riskSummary: "Congratulations! No vulnerable dependencies were found based on the available data.",
+          riskSummary: "Congratulations! No vulnerable dependencies were found based on the available data from recent NVD entries.",
           vulnerableDependencies: [],
           remediationPriority: "Continue to keep dependencies up to date and re-run scans periodically.",
         };

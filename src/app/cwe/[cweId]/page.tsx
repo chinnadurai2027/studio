@@ -60,6 +60,14 @@ function CweAnalysisClient({ cweId }: { cweId: string }) {
             </div>
 
             {loading && <AnalysisSkeleton />}
+
+            {!loading && !analysis && (
+                 <Card>
+                    <CardContent className="pt-6">
+                        <p className="text-muted-foreground">The AI analysis could not be completed. This may be due to a network issue or an invalid CWE ID.</p>
+                    </CardContent>
+                </Card>
+            )}
             
             {!loading && analysis && (
                 <div className="grid gap-6 xl:grid-cols-3">
