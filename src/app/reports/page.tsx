@@ -36,8 +36,8 @@ export default function ReportsPage() {
       const from = format(dateRange.from, "yyyy-MM-dd");
       const to = format(dateRange.to, "yyyy-MM-dd");
 
-      const res = await fetch(`/api/cves?startDate=${from}&endDate=${to}`); 
-      if (!res.ok) throw new Error("Failed to fetch CVE data.");
+      const res = await fetch(`/api/nvd?startDate=${from}&endDate=${to}`); 
+      if (!res.ok) throw new Error("Failed to fetch CVE data from NVD.");
       
       const data = await res.json();
       const filteredCves: CVE[] = data.cves;
@@ -45,7 +45,7 @@ export default function ReportsPage() {
       if (filteredCves.length === 0) {
         toast({
           title: "No data found",
-          description: "No vulnerabilities were found in the selected date range.",
+          description: "No vulnerabilities were found in the selected date range from NVD.",
         });
         setLoading(false);
         return;

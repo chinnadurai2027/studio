@@ -27,23 +27,28 @@ export function DashboardContent() {
         setLoading(true);
         setError(null);
         
-        const [statsRes, cvesRes] = await Promise.all([
-            fetch("/api/cves/stats"),
-            fetch("/api/cves"),
-        ]);
+        const cvesRes = await fetch("/api/nvd");
 
-        if (!statsRes.ok) {
-          throw new Error(`Failed to fetch stats: ${statsRes.statusText}`);
-        }
         if (!cvesRes.ok) {
-          throw new Error(`Failed to fetch CVEs: ${cvesRes.statusText}`);
+          throw new Error(`Failed to fetch CVEs from NVD: ${cvesRes.statusText}`);
         }
 
-        const statsData = await statsRes.json();
         const cvesData = await cvesRes.json();
+        const fetchedCves: CVE[] = cvesData.cves || [];
+        setCves(fetchedCves);
 
-        setStats(statsData);
-        setCves(cvesData.cves || []);
+        // Derive simple stats from the fetched data
+        if(fetchedCves.length > 0) {
+            const criticalThisWeek = fetchedCves.filter(c => c.severity === 'CRITICAL').length;
+            setStats({
+                totalToday: fetchedCves.length, // NVD API returns recent CVEs
+                criticalThisWeek,
+                mostAffectedProduct: "N/A", // Cannot be calculated from a small batch
+                mostCommonCwe: "N/A", // Cannot be calculated from a small batch
+            });
+        } else {
+            setStats({ totalToday: 0, criticalThisWeek: 0, mostAffectedProduct: '-', mostCommonCwe: '-' });
+        }
 
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
@@ -67,7 +72,7 @@ export function DashboardContent() {
     return (
       <div className="p-4 md:p-6 text-center text-red-500">
         <p>Error loading dashboard: {error}</p>
-        <p>Please ensure your database is populated and the server is running correctly.</p>
+        <p>Please check your NVD_API_KEY and network connection.</p>
       </div>
     );
   }
@@ -77,12 +82,12 @@ export function DashboardContent() {
         <h1 className="text-3xl font-bold tracking-tight font-headline">Dashboard Overview</h1>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
-            title="Total CVEs Today"
+            title="Recent CVEs"
             value={stats?.totalToday.toString() || "0"}
             icon={<ShieldCheck className="text-green-500" />}
             />
             <SummaryCard
-            title="Critical This Week"
+            title="Recent Critical"
             value={stats?.criticalThisWeek.toString() || "0"}
             icon={<ShieldAlert className="text-red-500" />}
             />
@@ -100,7 +105,7 @@ export function DashboardContent() {
 
         {cves && cves.length > 0 ? <CveCharts cves={cves} /> : <Card><CardHeader><CardTitle>No Chart Data</CardTitle></CardHeader><CardContent><p>Not enough CVE data to render charts.</p></CardContent></Card>}
 
-        {cves && cves.length > 0 ? <CveTable initialCves={cves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found.</p></CardContent></Card>}
+        {cves && cves.length > 0 ? <CveTable initialCves={cves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found from NVD.</p></CardContent></Card>}
     </div>
   );
 }
