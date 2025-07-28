@@ -11,7 +11,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { db } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase-admin';
 import { collection, getDocs, query, where, limit } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
@@ -37,6 +37,11 @@ export type SupplyChainOutput = z.infer<typeof SupplyChainOutputSchema>;
 
 // Helper function to find vulnerabilities in dependencies
 async function findVulnerabilitiesForDependencies(dependencies: { [key: string]: string }): Promise<VulnerableDependencySchema[]> {
+  const db = getDb();
+  if (!db) {
+    throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
+  }
+
   const vulnerableDeps: VulnerableDependencySchema[] = [];
   const dependencyNames = Object.keys(dependencies);
 

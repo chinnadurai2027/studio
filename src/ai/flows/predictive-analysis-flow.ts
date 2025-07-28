@@ -10,7 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { db } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase-admin';
 import { collection, getDocs, query, limit, orderBy } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
@@ -69,9 +69,22 @@ const generatePredictiveAnalysisFlow = ai.defineFlow(
 );
 
 export async function generatePredictiveAnalysis(): Promise<PredictiveAnalysisOutput> {
+  const db = getDb();
+  if (!db) {
+    throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
+  }
+
   const cvesQuery = query(collection(db, 'cves'), orderBy('publishedDate', 'desc'), limit(500));
   const snapshot = await getDocs(cvesQuery);
   const historicalCves = snapshot.docs.map(doc => doc.data() as CVE);
+
+  if (historicalCves.length < 10) { // Not enough data for a meaningful analysis
+    return {
+      overallOutlook: "Insufficient data for a reliable predictive analysis. Please sync more vulnerability data.",
+      emergingThreats: [],
+      cweHotspots: [],
+    }
+  }
 
 
   const cveDataString = JSON.stringify(historicalCves.map(cve => ({

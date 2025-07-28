@@ -8,8 +8,13 @@ export async function GET(
   request: Request,
   { params }: { params: { id: string } }
 ) {
+  const db = getDb();
+  if (!db) {
+    console.error('Error: Firestore database is not initialized.');
+    return new NextResponse('Error: Firestore database is not initialized.', { status: 500 });
+  }
+
   try {
-    const db = getDb();
     const { id } = params;
     
     const docRef = db.collection('cves').doc(id);

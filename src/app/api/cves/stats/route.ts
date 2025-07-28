@@ -9,7 +9,7 @@ import { CVE } from '@/types/cve';
 export async function GET() {
   const db = getDb();
   if (!db) {
-    // If the database is not initialized, return default stats
+    console.warn('Database not initialized, returning default stats.');
     return NextResponse.json({
         totalToday: 0,
         criticalThisWeek: 0,
@@ -60,14 +60,14 @@ export async function GET() {
       // Product Counts
       if (cve.affectedProducts && Array.isArray(cve.affectedProducts)) {
         cve.affectedProducts.forEach(product => {
-          if (product) {
+          if (product && product !== 'N/A') {
             productCounts[product] = (productCounts[product] || 0) + 1;
           }
         });
       }
       
       // CWE Counts
-      if (cve.cweId && typeof cve.cweId === 'string') {
+      if (cve.cweId && cve.cweId !== 'N/A') {
         cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
       }
     });

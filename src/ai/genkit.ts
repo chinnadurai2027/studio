@@ -1,8 +1,8 @@
 import {genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/googleai';
 
-// Firebase Admin SDK is now initialized in firebase-admin.ts
-// This ensures that all parts of the app use the same instance.
+// This will run the initialization code in firebase-admin.ts
+// when the server starts.
 import '@/lib/firebase-admin';
 
 

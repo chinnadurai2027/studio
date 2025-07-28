@@ -11,7 +11,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { db } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase-admin';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 import { format, parseISO } from 'date-fns';
@@ -29,6 +29,10 @@ const GenerateReportOutputSchema = z.object({
 export type GenerateReportOutput = z.infer<typeof GenerateReportOutputSchema>;
 
 async function getCvesForDateRange(startDate: string, endDate: string): Promise<CVE[]> {
+    const db = getDb();
+    if (!db) {
+      throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
+    }
     const cvesCollection = collection(db, 'cves');
     const q = query(
         cvesCollection,

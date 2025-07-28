@@ -11,7 +11,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { db } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase-admin';
 import { collection, getDocs, query, where, limit } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
@@ -33,6 +33,10 @@ const ThreatFocusOutputSchema = z.object({
 export type ThreatFocusOutput = z.infer<typeof ThreatFocusOutputSchema>;
 
 async function findRelevantCves(technologies: string[]): Promise<CVE[]> {
+    const db = getDb();
+    if (!db) {
+        throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
+    }
     if (technologies.length === 0) {
         return [];
     }

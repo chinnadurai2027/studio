@@ -11,7 +11,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import { db } from '@/lib/firebase';
+import { getDb } from '@/lib/firebase-admin';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { CVE } from '@/types/cve';
 
@@ -70,6 +70,10 @@ const generateCweAnalysisFlow = ai.defineFlow(
     outputSchema: CweAnalysisOutputSchema,
   },
   async ({ cweId }) => {
+    const db = getDb();
+    if (!db) {
+      throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
+    }
     const cvesCollection = collection(db, 'cves');
     const q = query(cvesCollection, where('cweId', '==', cweId));
     const snapshot = await getDocs(q);
