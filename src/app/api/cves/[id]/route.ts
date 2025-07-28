@@ -1,7 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import db from '@/lib/firebase-admin';
 import { CVE } from '@/types/cve';
 
 export async function GET(
@@ -11,10 +10,10 @@ export async function GET(
   try {
     const { id } = params;
     
-    const docRef = doc(db, 'cves', id);
-    const docSnap = await getDoc(docRef);
+    const docRef = db.collection('cves').doc(id);
+    const docSnap = await docRef.get();
 
-    if (docSnap.exists()) {
+    if (docSnap.exists) {
       const cve = { id: docSnap.id, ...docSnap.data() } as CVE;
       return NextResponse.json(cve);
     } else {

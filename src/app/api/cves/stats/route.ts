@@ -2,18 +2,17 @@
 'use server';
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
+import db from '@/lib/firebase-admin';
 import { subDays, startOfDay, isSameDay } from 'date-fns';
 import { CVE } from '@/types/cve';
 
 export async function GET() {
   try {
-    const cvesCollection = collection(db, 'cves');
+    const cvesCollection = db.collection('cves');
     
     // Fetch the last 500 CVEs to perform calculations
-    const cvesQuery = query(cvesCollection, orderBy('publishedDate', 'desc'), limit(500));
-    const allCvesSnapshot = await getDocs(cvesQuery);
+    const cvesQuery = cvesCollection.orderBy('publishedDate', 'desc').limit(500);
+    const allCvesSnapshot = await cvesQuery.get();
     const allCves: CVE[] = allCvesSnapshot.docs.map(doc => doc.data() as CVE);
 
     if (allCves.length === 0) {
@@ -34,6 +33,7 @@ export async function GET() {
     const cweCounts: { [key: string]: number } = {};
 
     allCves.forEach(cve => {
+      if (!cve.publishedDate) return;
       const publishedDate = new Date(cve.publishedDate);
 
       // Total CVEs Today

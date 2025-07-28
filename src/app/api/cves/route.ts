@@ -1,31 +1,26 @@
 
 import { NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, getDocs, query, limit, orderBy, where } from 'firebase/firestore';
+import db from '@/lib/firebase-admin';
 import { CVE } from '@/types/cve';
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const pageLimit = parseInt(searchParams.get('limit') || '500', 10);
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
-    
-    const cvesCollection = collection(db, 'cves');
-    let q;
+
+    let query: FirebaseFirestore.Query<FirebaseFirestore.DocumentData> = db.collection('cves');
 
     if (startDate && endDate) {
-      q = query(
-        cvesCollection,
-        where('publishedDate', '>=', startDate),
-        where('publishedDate', '<=', endDate + 'T23:59:59.999Z'),
-        orderBy('publishedDate', 'desc')
-      );
+      query = query
+        .where('publishedDate', '>=', startDate)
+        .where('publishedDate', '<=', endDate + 'T23:59:59.999Z')
+        .orderBy('publishedDate', 'desc');
     } else {
-      q = query(cvesCollection, orderBy('publishedDate', 'desc'), limit(pageLimit));
+        query = query.orderBy('publishedDate', 'desc').limit(500);
     }
     
-    const snapshot = await getDocs(q);
+    const snapshot = await query.get();
     const cves = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as CVE));
     
     return NextResponse.json({
