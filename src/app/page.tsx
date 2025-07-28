@@ -1,5 +1,5 @@
-import DashboardPage from "@/components/dashboard/dashboard-page";
+import { DashboardContent } from "@/components/dashboard/dashboard-content";
 
 export default function Home() {
-  return <DashboardPage />;
+  return <DashboardContent />;
 }

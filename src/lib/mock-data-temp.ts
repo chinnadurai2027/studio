@@ -1,6 +1,7 @@
 import type { CVE, CVEStats } from '@/types/cve';
 import { subDays, formatISO } from 'date-fns';
 
+// TEMPORARY: This file provides mock data for development until a real database is connected.
 const today = new Date();
 
 export const mockCVEs: CVE[] = [
@@ -84,8 +85,7 @@ export const mockCVEs: CVE[] = [
     cweId: 'CWE-400',
     references: ['https://nvd.nist.gov/vuln/detail/CVE-2024-2005'],
   },
-  // Add 20 more CVEs
-  ...Array.from({ length: 20 }, (_, i) => {
+  ...Array.from({ length: 92 }, (_, i) => {
     const score = parseFloat((Math.random() * 10).toFixed(1));
     let severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'NONE';
     if (score >= 9.0) severity = 'CRITICAL';
@@ -96,12 +96,12 @@ export const mockCVEs: CVE[] = [
     
     return {
       id: `CVE-2024-${2010 + i}`,
-      description: `A vulnerability was found in Product ${String.fromCharCode(65 + (i % 5))}. It has been classified as ${severity}.`,
+      description: `A vulnerability was found in Product ${String.fromCharCode(65 + (i % 15))}. It has been classified as ${severity}.`,
       cvssScore: score,
       severity,
       publishedDate: formatISO(subDays(today, 15 + i * 2)),
-      affectedProducts: [`Product ${String.fromCharCode(65 + (i % 5))} v1.${i%3}`],
-      cweId: `CWE-${[78, 79, 89, 22, 400][i % 5]}`,
+      affectedProducts: [`Product ${String.fromCharCode(65 + (i % 15))} v1.${i%3}`],
+      cweId: `CWE-${[78, 79, 89, 22, 400, 787, 287, 200][i % 8]}`,
       references: [`https://nvd.nist.gov/vuln/detail/CVE-2024-${2010 + i}`],
     };
   }),

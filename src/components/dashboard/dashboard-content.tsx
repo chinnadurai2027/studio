@@ -17,21 +17,30 @@ export function DashboardContent() {
   const [stats, setStats] = useState<CVEStats | null>(null);
   const [cves, setCves] = useState<CVE[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function fetchData() {
       try {
         setLoading(true);
+        setError(null);
         const [statsRes, cvesRes] = await Promise.all([
           fetch("/api/cves/stats"),
-          fetch("/api/cves?limit=100"), // Fetch all for charting
+          fetch("/api/cves?limit=1000"), // Fetch more for better charting
         ]);
+
+        if (!statsRes.ok || !cvesRes.ok) {
+          throw new Error('Failed to fetch data');
+        }
+
         const statsData = await statsRes.json();
         const cvesData = await cvesRes.json();
+        
         setStats(statsData);
         setCves(cvesData.cves);
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
+        setError(error instanceof Error ? error.message : "An unknown error occurred");
       } finally {
         setLoading(false);
       }
@@ -40,37 +49,51 @@ export function DashboardContent() {
   }, []);
 
   if (loading) {
-    return <DashboardSkeleton />;
+    return (
+      <div className="p-4 md:p-6">
+        <DashboardSkeleton />
+      </div>
+    );
+  }
+  
+  if (error) {
+    return (
+      <div className="p-4 md:p-6 text-center text-red-500">
+        <p>Error loading dashboard: {error}</p>
+        <p>Please ensure the backend API is running and connected to a data source.</p>
+      </div>
+    );
   }
 
   return (
-    <div className="grid gap-6">
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <SummaryCard
-          title="Total CVEs Today"
-          value={stats?.totalToday.toString() || "0"}
-          icon={<ShieldCheck className="text-green-500" />}
-        />
-        <SummaryCard
-          title="Critical This Week"
-          value={stats?.criticalThisWeek.toString() || "0"}
-          icon={<ShieldAlert className="text-red-500" />}
-        />
-        <SummaryCard
-          title="Most Affected Product"
-          value={stats?.mostAffectedProduct || "-"}
-          icon={<Package className="text-blue-500" />}
-        />
-        <SummaryCard
-          title="Most Common CWE"
-          value={stats?.mostCommonCwe || "-"}
-          icon={<AlertCircle className="text-yellow-500" />}
-        />
-      </div>
+    <div className="p-4 md:p-6 grid gap-6">
+        <h1 className="text-3xl font-bold tracking-tight font-headline">Dashboard Overview</h1>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <SummaryCard
+            title="Total CVEs Today"
+            value={stats?.totalToday.toString() || "0"}
+            icon={<ShieldCheck className="text-green-500" />}
+            />
+            <SummaryCard
+            title="Critical This Week"
+            value={stats?.criticalThisWeek.toString() || "0"}
+            icon={<ShieldAlert className="text-red-500" />}
+            />
+            <SummaryCard
+            title="Most Affected Product"
+            value={stats?.mostAffectedProduct || "-"}
+            icon={<Package className="text-primary" />}
+            />
+            <SummaryCard
+            title="Most Common CWE"
+            value={stats?.mostCommonCwe || "-"}
+            icon={<AlertCircle className="text-accent" />}
+            />
+        </div>
 
-      <CveCharts cves={cves} />
+        {cves && cves.length > 0 ? <CveCharts cves={cves} /> : <Card><CardHeader><CardTitle>No Chart Data</CardTitle></CardHeader><CardContent><p>Not enough CVE data to render charts.</p></CardContent></Card>}
 
-      <CveTable initialCves={cves} />
+        {cves && cves.length > 0 ? <CveTable initialCves={cves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found.</p></CardContent></Card>}
     </div>
   );
 }
@@ -78,17 +101,18 @@ export function DashboardContent() {
 function DashboardSkeleton() {
     return (
         <div className="grid gap-6">
+            <Skeleton className="h-9 w-64" />
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
-                <Skeleton className="h-28" />
+                <Skeleton className="h-32 rounded-xl" />
+                <Skeleton className="h-32 rounded-xl" />
+                <Skeleton className="h-32 rounded-xl" />
+                <Skeleton className="h-32 rounded-xl" />
             </div>
             <div className="grid gap-6 lg:grid-cols-5">
-                <Skeleton className="h-80 lg:col-span-3" />
-                <Skeleton className="h-80 lg:col-span-2" />
+                <Skeleton className="h-80 lg:col-span-3 rounded-xl" />
+                <Skeleton className="h-80 lg:col-span-2 rounded-xl" />
             </div>
-            <Skeleton className="h-96" />
+            <Skeleton className="h-96 rounded-xl" />
         </div>
     )
 }
