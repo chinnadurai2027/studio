@@ -7,15 +7,19 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, DatabaseZap } from 'lucide-react';
 import { SyncOutput, syncNvdData } from '@/ai/flows/sync-flow';
+import Link from 'next/link';
+import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 
 export default function SyncPage() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<SyncOutput | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const handleSync = async () => {
     setLoading(true);
     setResult(null);
+    setError(null);
     try {
       const response = await syncNvdData();
       setResult(response);
@@ -23,11 +27,13 @@ export default function SyncPage() {
         title: "Sync Complete",
         description: `Successfully wrote ${response.totalWritten} CVEs to the database.`,
       });
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      console.error(err);
+      const errorMessage = err instanceof Error ? err.message : "An unknown error occurred.";
+      setError(errorMessage);
       toast({
         title: "Sync Failed",
-        description: error instanceof Error ? error.message : "An unknown error occurred.",
+        description: "Could not connect to the database. See details on the page.",
         variant: "destructive",
       });
     } finally {
@@ -55,6 +61,19 @@ export default function SyncPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {error && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertTitle>Database Connection Error</AlertTitle>
+              <AlertDescription>
+                <p>{error}</p>
+                <p className="mt-2">
+                  Please follow the instructions in the{' '}
+                  <Link href="/docs" className="underline font-semibold">documentation</Link>
+                  {' '}to set up your service account credentials.
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
           <Button onClick={handleSync} disabled={loading}>
             {loading ? (
               <>
