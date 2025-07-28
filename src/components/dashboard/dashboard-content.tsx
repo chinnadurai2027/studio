@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { subDays, startOfDay, isSameDay } from 'date-fns';
+import { subDays, startOfDay, isSameDay, parseISO } from 'date-fns';
 
 
 function calculateStats(cves: CVE[]): CVEStats {
@@ -37,7 +37,7 @@ function calculateStats(cves: CVE[]): CVEStats {
 
     cves.forEach(cve => {
       if (!cve.publishedDate) return;
-      const publishedDate = new Date(cve.publishedDate);
+      const publishedDate = parseISO(cve.publishedDate);
 
       // Total CVEs Today
       if (isSameDay(publishedDate, now)) {
@@ -60,7 +60,7 @@ function calculateStats(cves: CVE[]): CVEStats {
       
       // CWE Counts
       if (cve.cweId && cve.cweId !== 'N/A') {
-        cweCounts[cve.cweId] = (cweCounts[cweId] || 0) + 1;
+        cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
       }
     });
     
