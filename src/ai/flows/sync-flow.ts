@@ -108,7 +108,7 @@ const syncNvdDataFlow = ai.defineFlow(
     
     const db = getDb();
     if (!db) {
-        throw new Error("Firestore database is not initialized. Check your service-account.json setup.");
+        throw new Error("Firestore database is not initialized. Initialization on the server failed.");
     }
     const cvesCollection = db.collection('cves');
     
