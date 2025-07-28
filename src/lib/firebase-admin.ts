@@ -7,13 +7,6 @@ import fs from 'fs';
 // IMPORTANT: This file should be added to .gitignore and not be committed to version control.
 const serviceAccountPath = path.resolve(process.cwd(), 'service-account.json');
 
-if (!fs.existsSync(serviceAccountPath)) {
-  console.error("Firebase service account file not found at " + serviceAccountPath);
-  // We don't throw an error here because the app needs to be able to start
-  // so the user can be prompted to create the file.
-  // The API routes will fail until the file is created.
-}
-
 if (!admin.apps.length) {
   try {
     // Only attempt to initialize if the file exists.
