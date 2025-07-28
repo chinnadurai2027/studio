@@ -93,6 +93,7 @@ export function DashboardContent() {
         setLoading(true);
         setError(null);
         
+        // Fetch a larger set of recent CVEs for the dashboard statistics
         const res = await fetch('/api/nvd');
 
         if (!res.ok) {
