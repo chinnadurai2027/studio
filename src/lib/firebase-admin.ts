@@ -1,29 +1,68 @@
 
 import * as admin from 'firebase-admin';
-import serviceAccount from '../../service-account.json';
+import * as fs from 'fs';
+import * as path from 'path';
 
 let db: admin.firestore.Firestore | null = null;
+
+// Function to safely read and parse the service account file
+function getServiceAccount() {
+    try {
+        // Construct the path to the service account file in the project's root
+        const serviceAccountPath = path.resolve(process.cwd(), 'service-account.json');
+        
+        // Check if the file exists
+        if (!fs.existsSync(serviceAccountPath)) {
+            console.warn(`[FIREBASE_ADMIN] service-account.json not found at: ${serviceAccountPath}. Firestore will not be initialized.`);
+            return null;
+        }
+
+        // Read and parse the file
+        const serviceAccountFile = fs.readFileSync(serviceAccountPath, 'utf8');
+        if (!serviceAccountFile) {
+            console.warn("[FIREBASE_ADMIN] service-account.json is empty. Firestore will not be initialized.");
+            return null;
+        }
+
+        const serviceAccount = JSON.parse(serviceAccountFile);
+
+        // Basic validation of the parsed object
+        if (!serviceAccount.project_id || !serviceAccount.private_key) {
+             console.warn("[FIREBASE_ADMIN] service-account.json is missing necessary fields (project_id, private_key). Firestore will not be initialized.");
+             return null;
+        }
+
+        return serviceAccount;
+    } catch (error) {
+        console.error("[FIREBASE_ADMIN] Error reading or parsing service-account.json:", error);
+        return null;
+    }
+}
+
 
 /**
  * Initializes the Firebase Admin SDK and Firestore database.
  * This function ensures that initialization only happens once.
  */
 function initializeAdmin() {
-    if (admin.apps.length === 0) {
+    if (admin.apps.length > 0) {
+        if (!db) {
+            db = admin.firestore();
+        }
+        return;
+    }
+
+    const serviceAccount = getServiceAccount();
+
+    if (serviceAccount) {
         try {
-            // Check if the service account has the necessary fields.
-            // This is a simple check to prevent crashing if the file is empty.
-            if (serviceAccount.project_id && serviceAccount.private_key) {
-                admin.initializeApp({
-                    credential: admin.credential.cert(serviceAccount),
-                });
-                console.log('Firebase Admin SDK initialized successfully.');
-                db = admin.firestore();
-            } else {
-                console.warn("Service account is missing necessary credentials. Firestore will not be initialized.");
-            }
+            admin.initializeApp({
+                credential: admin.credential.cert(serviceAccount),
+            });
+            console.log('[FIREBASE_ADMIN] Firebase Admin SDK initialized successfully.');
+            db = admin.firestore();
         } catch (error) {
-            console.error('FATAL: Firebase Admin SDK initialization failed.', error);
+            console.error('[FIREBASE_ADMIN] FATAL: Firebase Admin SDK initialization failed.', error);
         }
     }
 }
@@ -37,7 +76,7 @@ initializeAdmin();
  */
 export function getDb(): admin.firestore.Firestore | null {
   if (!db) {
-    console.warn("Firestore database instance is not available. Initialization may have failed or not completed yet.");
+    console.warn("[FIREBASE_ADMIN] Firestore database instance is not available. Initialization may have failed or was skipped.");
   }
   return db;
 }
