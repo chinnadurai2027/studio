@@ -45,7 +45,7 @@ const attackPathPrompt = ai.definePrompt({
     - Affected Products: {{#each affectedProducts}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
     - Description: {{description}}
 
-    Based on these details, generate a simulated attack path with the following structure:
+    Based on these details,
     1.  **attackVector**: Concisely describe the entry point. How does the attacker interact with the vulnerable system? (e.g., "Via a malicious HTTP request to a public-facing web server," "By tricking a user into opening a specially crafted file.")
     2.  **attackChain**: Create a step-by-step narrative of the attack. It should contain between 3 and 5 steps. Each step must have a 'stage' (from a standard kill chain like 'Initial Access', 'Execution', 'Privilege Escalation', 'Lateral Movement', 'Exfiltration') and a 'description' of the action.
 
