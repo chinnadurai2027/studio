@@ -9,3 +9,4 @@ import './flows/report-flow';
 import './flows/root-cause-analysis-flow';
 import './flows/supply-chain-flow';
 import './flows/threat-focus-flow';
+import './flows/exploit-prediction-flow';
