@@ -22,7 +22,7 @@ export type RemediationInput = z.infer<typeof RemediationInputSchema>;
 
 const RemediationOutputSchema = z.object({
   explanation: z.string().describe("A clear, concise explanation of the root cause of the vulnerability type (CWE)."),
-  remediation: z.string().describe("A detailed, step-by-step guide on how to fix the vulnerability. This should include code examples where applicable."),
+  remediation: z.string().describe("A detailed, step-by-step guide on how to fix the vulnerability. This should include code examples where applicable and be formatted for easy reading (e.g., using Markdown)."),
   codeSnippet: z.optional(z.object({
     language: z.string().describe("The programming language of the code snippet (e.g., 'javascript', 'python', 'java')."),
     code: z.string().describe("The example code snippet demonstrating the fix."),
@@ -44,9 +44,13 @@ const remediationPrompt = ai.definePrompt({
     - Affected Products: {{#each affectedProducts}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
     - Description: {{description}}
 
-    Based on the provided information, especially the affected products, generate a remediation plan with the following structure:
-    1.  **explanation**: Briefly explain the root cause of this type of weakness (CWE). For example, for 'CWE-89' (SQL Injection), explain how it occurs when user input is not properly sanitized before being included in a database query.
-    2.  **remediation**: Provide a detailed, step-by-step guide to fix the vulnerability. Be specific. Instead of saying "sanitize user input," show *how* to do it in the context of the affected product if possible. If a specific version is mentioned, suggest upgrading. Link to official vendor advisories or patch notes if that is a common practice for the product.
+    Based on the provided information, especially the affected products, generate a comprehensive remediation playbook with the following structure:
+    1.  **explanation**: Briefly explain the root cause of this weakness (CWE). For example, for 'CWE-89' (SQL Injection), explain how it occurs when user input is not properly sanitized before being included in a database query.
+    2.  **remediation**: Provide a detailed, step-by-step guide to fix the vulnerability. Be specific and format this as a readable list.
+        - Instead of saying "sanitize user input," show *how* to do it.
+        - If a specific patch version is mentioned in the CVE context, recommend upgrading and provide the version number.
+        - If it's a known product, suggest specific actions like "Apply vendor patch KB5012345" or "Update the httpd.conf file to disable the vulnerable module."
+        - Where possible, provide direct, stable links to official vendor advisories or patch notes.
     3.  **codeSnippet**: If applicable, provide a concise and secure code snippet demonstrating the fix. Choose a common language relevant to the vulnerability and the product (like JavaScript for a browser vulnerability, or Java for an Apache Struts issue). If a code snippet isn't relevant, you can omit this field. Ensure the language is specified.
 
     Focus on best practices. For example, for SQL injection, recommend parameterized queries or prepared statements over manual string escaping. For XSS, recommend using a modern frontend framework's templating system and explicitly encoding output.
