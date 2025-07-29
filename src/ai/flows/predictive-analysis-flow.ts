@@ -59,11 +59,18 @@ const generatePredictiveAnalysisFlow = ai.defineFlow(
     outputSchema: PredictiveAnalysisOutputSchema,
   },
   async ({ cveData }) => {
-    const { output } = await predictiveAnalysisPrompt({
-        cveData: cveData,
-    });
-    
-    return output!;
+    try {
+        const { output } = await predictiveAnalysisPrompt({
+            cveData: cveData,
+        });
+        return output!;
+    } catch (error) {
+        console.error("AI Predictive Analysis failed:", error);
+        if (error instanceof Error && error.message.includes('503')) {
+            throw new Error('The AI model is currently overloaded. Please try again in a moment.');
+        }
+        throw new Error('An unexpected AI error occurred during predictive analysis.');
+    }
   }
 );
 
