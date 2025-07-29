@@ -16,6 +16,7 @@ const RemediationInputSchema = z.object({
   cveId: z.string().describe("The Common Vulnerability and Exposures (CVE) identifier, e.g., 'CVE-2024-1002'."),
   cweId: z.string().describe("The Common Weakness Enumeration (CWE) identifier, e.g., 'CWE-79'."),
   description: z.string().describe("The detailed description of the vulnerability."),
+  affectedProducts: z.array(z.string()).describe("A list of products known to be affected by the CVE, providing context for the fix."),
 });
 export type RemediationInput = z.infer<typeof RemediationInputSchema>;
 
@@ -35,17 +36,18 @@ const remediationPrompt = ai.definePrompt({
   output: { schema: RemediationOutputSchema },
   prompt: `
     You are a senior cybersecurity engineer and expert code reviewer specializing in vulnerability remediation.
-    Your task is to provide clear, actionable, and secure advice to a developer on how to fix a specific vulnerability.
+    Your task is to provide a clear, actionable, and context-aware playbook to a developer on how to fix a specific vulnerability.
 
     Vulnerability Details:
     - CVE ID: {{cveId}}
     - CWE ID: {{cweId}}
+    - Affected Products: {{#each affectedProducts}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
     - Description: {{description}}
 
-    Based on the provided information, generate a remediation plan with the following structure:
+    Based on the provided information, especially the affected products, generate a remediation plan with the following structure:
     1.  **explanation**: Briefly explain the root cause of this type of weakness (CWE). For example, for 'CWE-89' (SQL Injection), explain how it occurs when user input is not properly sanitized before being included in a database query.
-    2.  **remediation**: Provide a step-by-step guide to fix the vulnerability. Be specific. Instead of saying "sanitize user input," show *how* to do it.
-    3.  **codeSnippet**: If applicable, provide a concise and secure code snippet demonstrating the fix. Choose a common language relevant to the vulnerability (like JavaScript for XSS, or Java/Python for SQLi). If a code snippet isn't relevant, you can omit this field. Ensure the language is specified.
+    2.  **remediation**: Provide a detailed, step-by-step guide to fix the vulnerability. Be specific. Instead of saying "sanitize user input," show *how* to do it in the context of the affected product if possible. If a specific version is mentioned, suggest upgrading. Link to official vendor advisories or patch notes if that is a common practice for the product.
+    3.  **codeSnippet**: If applicable, provide a concise and secure code snippet demonstrating the fix. Choose a common language relevant to the vulnerability and the product (like JavaScript for a browser vulnerability, or Java for an Apache Struts issue). If a code snippet isn't relevant, you can omit this field. Ensure the language is specified.
 
     Focus on best practices. For example, for SQL injection, recommend parameterized queries or prepared statements over manual string escaping. For XSS, recommend using a modern frontend framework's templating system and explicitly encoding output.
 
