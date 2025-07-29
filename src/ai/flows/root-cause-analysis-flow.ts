@@ -92,12 +92,21 @@ const generateCweAnalysisFlow = ai.defineFlow(
         affectedProducts: cve.affectedProducts,
     })), null, 2);
 
-    const { output } = await cweAnalysisPrompt({
-      cweId,
-      cveData: cveDataString,
-    });
-    
-    return output!;
+    try {
+        const { output } = await cweAnalysisPrompt({
+          cweId,
+          cveData: cveDataString,
+        });
+        
+        return output!;
+    } catch (error) {
+        console.error("AI Root Cause Analysis failed:", error);
+        // Provide a more user-friendly error message for transient issues like model overload.
+        if (error instanceof Error && error.message.includes('503')) {
+            throw new Error('The AI model is currently overloaded. Please try again in a moment.');
+        }
+        throw new Error('An unexpected AI error occurred during root cause analysis.');
+    }
   }
 );
 
