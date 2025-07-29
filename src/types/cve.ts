@@ -1,3 +1,4 @@
+
 export interface CVE {
   id: string;
   description: string;
@@ -7,6 +8,15 @@ export interface CVE {
   affectedProducts: string[];
   cweId: string;
   references: string[];
+  // New fields for contextual risk
+  organizationalRiskScore?: number;
+  riskFactors?: {
+    cisaKev?: boolean;
+    assetCriticality?: {
+      assetName: string;
+      score: number;
+    }
+  };
 }
 
 export interface CVEStats {

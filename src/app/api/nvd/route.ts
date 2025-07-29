@@ -4,7 +4,99 @@ import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
 
 const NVD_API_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
+const CISA_KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
 const API_KEY = process.env.NVD_API_KEY;
+
+// --- Configuration for Organizational Risk Scoring (Simulated) ---
+// In a real app, this would come from a user's settings database.
+const RISK_WEIGHTS = {
+    cvssScore: 0.4,       // 40%
+    cisaKev: 0.4,         // 40%
+    assetCriticality: 0.2 // 20%
+};
+
+// Simplified mapping of product names to criticality levels.
+const ASSET_CRITICALITY_MAP: { [key: string]: 'CRITICAL' | 'HIGH' | 'MEDIUM' } = {
+    'apache': 'CRITICAL',
+    'microsoft': 'CRITICAL',
+    'linux': 'CRITICAL',
+    'apple': 'HIGH',
+    'google': 'HIGH',
+    'adobe': 'HIGH',
+    'openssl': 'CRITICAL',
+    'node.js': 'HIGH',
+    'react': 'MEDIUM',
+};
+
+const CRITICALITY_SCORE_MAP = {
+    CRITICAL: 10.0,
+    HIGH: 8.0,
+    MEDIUM: 5.0,
+    LOW: 2.0,
+};
+// --- End Configuration ---
+
+async function getCisaKevCatalog(): Promise<Set<string>> {
+    try {
+        const response = await fetch(CISA_KEV_URL, { next: { revalidate: 3600 } }); // Cache for 1 hour
+        if (!response.ok) return new Set();
+        const data = await response.json();
+        const kevSet = new Set<string>();
+        if (data.vulnerabilities) {
+            for (const vuln of data.vulnerabilities) {
+                kevSet.add(vuln.cveID);
+            }
+        }
+        return kevSet;
+    } catch (error) {
+        console.error("[CISA_KEV_FETCH_ERROR]", error);
+        return new Set(); // Return empty set on error
+    }
+}
+
+function calculateOrganizationalRisk(cve: CVE): CVE {
+    const isKev = cve.riskFactors?.cisaKev || false;
+    
+    // 1. Calculate Asset Criticality Score
+    let maxCriticalityScore = CRITICALITY_SCORE_MAP.LOW;
+    let criticalAsset = 'Default';
+    for (const product of cve.affectedProducts) {
+        const lowerProduct = product.toLowerCase();
+        for (const asset of Object.keys(ASSET_CRITICALITY_MAP)) {
+            if (lowerProduct.includes(asset)) {
+                const assetCriticality = ASSET_CRITICALITY_MAP[asset];
+                const score = CRITICALITY_SCORE_MAP[assetCriticality];
+                if (score > maxCriticalityScore) {
+                    maxCriticalityScore = score;
+                    criticalAsset = `${product} (${assetCriticality})`;
+                }
+            }
+        }
+    }
+
+    // 2. Normalize CVSS score to a 0-10 scale (it's already on this scale)
+    const cvssComponent = cve.cvssScore * RISK_WEIGHTS.cvssScore;
+
+    // 3. CISA KEV component (binary: 10 if present, 0 otherwise)
+    const kevComponent = (isKev ? 10.0 : 0) * RISK_WEIGHTS.cisaKev;
+
+    // 4. Asset Criticality component
+    const criticalityComponent = maxCriticalityScore * RISK_WEIGHTS.assetCriticality;
+    
+    // 5. Calculate final weighted score
+    const finalScore = cvssComponent + kevComponent + criticalityComponent;
+    
+    cve.organizationalRiskScore = parseFloat(finalScore.toFixed(1));
+    cve.riskFactors = {
+        ...cve.riskFactors,
+        assetCriticality: {
+            assetName: criticalAsset,
+            score: maxCriticalityScore
+        }
+    };
+    
+    return cve;
+}
 
 export async function GET(request: Request) {
     if (!API_KEY) {
@@ -13,36 +105,39 @@ export async function GET(request: Request) {
 
     try {
         const { searchParams } = new URL(request.url);
-        const params = new URLSearchParams();
-
-        // Add parameters to the proxy request if they exist
-        const resultsPerPage = searchParams.get('resultsPerPage');
-        if (resultsPerPage) params.append('resultsPerPage', resultsPerPage);
-
-        const pubStartDate = searchParams.get('pubStartDate');
-        if (pubStartDate) params.append('pubStartDate', pubStartDate);
         
-        const pubEndDate = searchParams.get('pubEndDate');
-        if (pubEndDate) params.append('pubEndDate', pubEndDate);
-        
-        // If no other parameters are set, fetch a default number of results
-        if (!params.toString()) {
-            params.append('resultsPerPage', '100');
+        // Build the URL for the NVD API request
+        const nvdApiUrl = new URL(NVD_API_URL);
+        searchParams.forEach((value, key) => {
+            nvdApiUrl.searchParams.append(key, value);
+        });
+
+        // Ensure there's a default limit if no params are sent
+        if (!nvdApiUrl.searchParams.toString()) {
+            nvdApiUrl.searchParams.append('resultsPerPage', '100');
         }
 
-        const url = `${NVD_API_URL}?${params.toString()}`;
-        
-        const response = await fetch(url, { headers: { 'apiKey': API_KEY } });
+        const [nvdResponse, cisaKevSet] = await Promise.all([
+            fetch(nvdApiUrl.toString(), { headers: { 'apiKey': API_KEY } }),
+            getCisaKevCatalog()
+        ]);
 
-        if (!response.ok) {
-            const errorBody = await response.text();
-            console.error("[NVD_API_ERROR]", response.status, errorBody);
-            return new NextResponse(JSON.stringify({ message: 'Failed to fetch data from NVD API.', details: errorBody }), { status: response.status, headers: { 'Content-Type': 'application/json' }});
+        if (!nvdResponse.ok) {
+            const errorBody = await nvdResponse.text();
+            console.error("[NVD_API_ERROR]", nvdResponse.status, errorBody);
+            return new NextResponse(JSON.stringify({ message: 'Failed to fetch data from NVD API.', details: errorBody }), { status: nvdResponse.status, headers: { 'Content-Type': 'application/json' }});
         }
         
-        const data = await response.json();
+        const data = await nvdResponse.json();
         const nvdCves = data.vulnerabilities || [];
-        const cves = nvdCves.map(transformNvdToCve).filter((cve: CVE | null): cve is CVE => cve !== null);
+        
+        let cves = nvdCves
+            .map((v: any) => transformNvdToCve(v))
+            .filter((cve: CVE | null): cve is CVE => cve !== null)
+            .map((cve: CVE) => {
+                cve.riskFactors = { cisaKev: cisaKevSet.has(cve.id) };
+                return calculateOrganizationalRisk(cve);
+            });
         
         return NextResponse.json({
             cves,
