@@ -17,6 +17,7 @@ const RemediationInputSchema = z.object({
   cweId: z.string().describe("The Common Weakness Enumeration (CWE) identifier, e.g., 'CWE-79'."),
   description: z.string().describe("The detailed description of the vulnerability."),
   affectedProducts: z.array(z.string()).describe("A list of products known to be affected by the CVE, providing context for the fix."),
+  userContext: z.string().optional().describe("Optional user-provided context about their environment, e.g., 'This is a Node.js server', 'We are using React 18'.")
 });
 export type RemediationInput = z.infer<typeof RemediationInputSchema>;
 
@@ -43,15 +44,16 @@ const remediationPrompt = ai.definePrompt({
     - CWE ID: {{cweId}}
     - Affected Products: {{#each affectedProducts}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}
     - Description: {{description}}
+    - User's Environment Context: {{#if userContext}}{{userContext}}{{else}}Not provided.{{/if}}
 
-    Based on the provided information, especially the affected products, generate a comprehensive remediation playbook with the following structure:
+    Based on the provided information, especially the affected products and the user's context, generate a comprehensive remediation playbook with the following structure:
     1.  **explanation**: Briefly explain the root cause of this weakness (CWE). For example, for 'CWE-89' (SQL Injection), explain how it occurs when user input is not properly sanitized before being included in a database query.
     2.  **remediation**: Provide a detailed, step-by-step guide to fix the vulnerability. Be specific and format this as a readable list.
         - Instead of saying "sanitize user input," show *how* to do it.
         - If a specific patch version is mentioned in the CVE context, recommend upgrading and provide the version number.
         - If it's a known product, suggest specific actions like "Apply vendor patch KB5012345" or "Update the httpd.conf file to disable the vulnerable module."
         - Where possible, provide direct, stable links to official vendor advisories or patch notes.
-    3.  **codeSnippet**: If applicable, provide a concise and secure code snippet demonstrating the fix. Choose a common language relevant to the vulnerability and the product (like JavaScript for a browser vulnerability, or Java for an Apache Struts issue). If a code snippet isn't relevant, you can omit this field. Ensure the language is specified.
+    3.  **codeSnippet**: If applicable, provide a concise and secure code snippet demonstrating the fix. Use the user's context to choose the most relevant language (like JavaScript for a browser vulnerability, or Java for an Apache Struts issue). If a code snippet isn't relevant, you can omit this field. Ensure the language is specified.
 
     Focus on best practices. For example, for SQL injection, recommend parameterized queries or prepared statements over manual string escaping. For XSS, recommend using a modern frontend framework's templating system and explicitly encoding output.
 
