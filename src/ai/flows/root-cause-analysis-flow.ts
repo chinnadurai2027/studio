@@ -83,8 +83,11 @@ const generateCweAnalysisFlow = ai.defineFlow(
     if (relevantCves.length === 0) {
         throw new Error(`No CVE data found for CWE ${cweId} in the last 2000 entries from NVD.`);
     }
+    
+    // To prevent model overload, limit the analysis to the 50 most recent relevant CVEs.
+    const limitedCves = relevantCves.slice(0, 50);
 
-    const cveDataString = JSON.stringify(relevantCves.map(cve => ({
+    const cveDataString = JSON.stringify(limitedCves.map(cve => ({
         id: cve.id,
         severity: cve.severity,
         cvssScore: cve.cvssScore,
