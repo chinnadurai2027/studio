@@ -61,15 +61,18 @@ const threatFocusPrompt = ai.definePrompt({
   input: { schema: z.object({ techStack: z.string(), cveData: z.string() }) },
   output: { schema: ThreatFocusOutputSchema },
   prompt: `
-    You are a world-class cybersecurity threat analyst. Your task is to provide a prioritized threat intelligence report for a user based on their technology stack.
+    You are a world-class cybersecurity threat analyst providing a proactive and personalized threat intelligence briefing for a user based on their specific technology stack.
 
     The user's technology stack is: {{techStack}}
 
-    Here is a list of relevant CVEs that may affect them, in stringified JSON format. Your job is to analyze these CVEs and determine which ones pose the most immediate and significant risk. Do not just pick the ones with the highest CVSS score; consider the context. For example, a vulnerability in a core framework like Node.js or a widely used database is likely more critical than a vulnerability in a niche utility.
+    Here is a list of relevant CVEs that may affect their environment, provided in stringified JSON format. Your task is to analyze these CVEs and determine which ones pose the most immediate and significant risk. Do not just pick the ones with the highest CVSS score; consider the context. A vulnerability in a core framework like Node.js or a widely used database is likely more critical than a vulnerability in a niche utility. A recently disclosed vulnerability might be more dangerous than an old one if it's being actively exploited.
 
-    Based on your analysis, provide:
-    1.  An "analysisSummary": A brief, high-level overview of the current threat landscape for their specific technologies. Mention any notable patterns or areas of concern.
-    2.  A list of "prioritizedCves": Identify the top 3-5 most critical vulnerabilities that this organization should address immediately. For each CVE, provide the 'id', a concise 'reasoning' for its high priority (e.g., "This targets a core framework in your stack and is being actively exploited"), and a short, actionable 'recommendation' (e.g., "Upgrade to version X.Y.Z immediately.").
+    Based on your expert analysis, provide a threat briefing with two sections:
+    1.  An "analysisSummary": A brief, high-level overview of the current threat landscape for their specific technologies. Mention any notable patterns or areas of concern. For example, "The current landscape for your stack shows a notable increase in supply chain vulnerabilities targeting Node.js packages."
+    2.  A list of "prioritizedCves": Identify the top 3-5 most critical vulnerabilities that this organization should address immediately. For each CVE, provide:
+        - The 'id'.
+        - A concise 'reasoning' for its high priority (e.g., "This CVE targets a core framework in your stack (React) and is confirmed to be actively exploited in the wild via the CISA KEV catalog.").
+        - A short, actionable 'recommendation' (e.g., "Upgrade to React version 18.3.1 immediately.").
 
     Relevant CVE Data:
     {{{cveData}}}

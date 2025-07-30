@@ -36,16 +36,16 @@ const predictiveAnalysisPrompt = ai.definePrompt({
   input: { schema: z.object({ cveData: z.string() }) },
   output: { schema: PredictiveAnalysisOutputSchema },
   prompt: `
-    You are a world-class cybersecurity futurist and data analyst. Your task is to analyze a provided dataset of historical Common Vulnerabilities and Exposures (CVEs) to forecast future trends. Do not just summarize the past; your goal is to predict the future based on the patterns you identify.
+    You are a world-class cybersecurity futurist and data analyst. Your task is to analyze a provided dataset of historical Common Vulnerabilities and Exposures (CVEs) to forecast future trends. Do not just summarize the past; your goal is to predict the future based on the patterns you identify and to explain your reasoning clearly.
 
     Analyze the provided CVE data, paying attention to the frequency of vulnerabilities in certain products, the rise of specific vulnerability types (CWEs), and shifts in severity over time.
 
     Based on your analysis of the data, provide a predictive report with the following structure:
     1.  "overallOutlook": A concise, high-level narrative summarizing the security landscape for the next 6-12 months. What is the general feeling... are things getting more complex? Is a specific area cooling down?
-    2.  "emergingThreats": Identify the top 2-3 technologies or product categories that you predict will be the next major hotspots for vulnerabilities. For each, provide a strong "reasoning" based on the data. For instance, if you see a gradual increase in vulnerabilities for a new framework, you can extrapolate that trend.
-    3.  "cweHotspots": Pinpoint the top 2-3 Common Weakness Enumerations (CWEs) that are likely to be most prevalent in upcoming disclosures. For each, provide an "explanation" for your prediction. For example, "The increasing complexity of web applications, as seen by the CVEs for Product X and Y, suggests that CWE-79 (Cross-site Scripting) will remain a dominant and growing problem."
+    2.  "emergingThreats": Identify the top 2-3 technologies or product categories that you predict will be the next major hotspots for vulnerabilities. For each, provide a strong "reasoning" explaining *why* you are making this prediction based on the data. For instance, "I predict an increase in vulnerabilities for IoT devices because the data shows a 30% year-over-year increase in CVEs related to embedded systems."
+    3.  "cweHotspots": Pinpoint the top 2-3 Common Weakness Enumerations (CWEs) that are likely to be most prevalent in upcoming disclosures. For each, provide a detailed "explanation" for your prediction. For example, "The increasing complexity of web applications, as seen by the CVEs for Product X and Y, suggests that CWE-79 (Cross-site Scripting) will remain a dominant and growing problem because..."
 
-    Do not mention the current date. Your analysis should be predictive.
+    Do not mention the current date. Your analysis must be predictive and explainable.
 
     Historical CVE Data:
     {{{cveData}}}
