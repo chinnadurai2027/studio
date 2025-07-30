@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -187,5 +187,6 @@ function AnalysisSkeleton() {
 }
 
 export default function CweAnalysisPage({ params }: { params: { cweId: string } }) {
-    return <CweAnalysisClient cweId={params.cweId} />;
+    const resolvedParams = use(Promise.resolve(params));
+    return <CweAnalysisClient cweId={resolvedParams.cweId} />;
 }
