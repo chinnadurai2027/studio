@@ -187,6 +187,5 @@ function AnalysisSkeleton() {
 }
 
 export default function CweAnalysisPage({ params }: { params: { cweId: string } }) {
-    const { cweId } = params;
-    return <CweAnalysisClient cweId={cweId} />;
+    return <CweAnalysisClient cweId={params.cweId} />;
 }
