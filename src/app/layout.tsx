@@ -6,7 +6,7 @@ import { Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toaster';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { VulnLensLogo } from '@/components/icons';
 import { AppSidebarMenu } from '@/components/app-sidebar-menu';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -54,15 +54,10 @@ export default function RootLayout({
                   <AppSidebarMenu />
                 </SidebarContent>
                 <SidebarFooter>
+                  <ThemeToggle />
                 </SidebarFooter>
               </Sidebar>
               <SidebarInset className="flex flex-col">
-                <header className="sticky top-0 z-10 flex items-center justify-between h-14 px-4 border-b bg-background/80 backdrop-blur-sm">
-                  <div className="flex items-center gap-2">
-                    <SidebarTrigger className="md:hidden" />
-                  </div>
-                  <ThemeToggle />
-                </header>
                 <main className="flex-1 overflow-auto bg-background/60">
                   {children}
                 </main>
