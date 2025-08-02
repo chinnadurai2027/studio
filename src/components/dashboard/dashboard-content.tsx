@@ -88,12 +88,13 @@ export function DashboardContent() {
 
   useEffect(() => {
     async function fetchData() {
-      try {
+      // Don't show loading spinner on background refresh
+      if (cves.length === 0) {
         setLoading(true);
-        setError(null);
-        
-        // Fetch the last 2000 results for a comprehensive, recent dataset.
-        // This is more reliable than using a wide date range which can cause NVD API errors.
+      }
+      setError(null);
+      
+      try {
         const res = await fetch(`/api/nvd?resultsPerPage=2000`);
 
         if (!res.ok) {
@@ -124,7 +125,12 @@ export function DashboardContent() {
         setLoading(false);
       }
     }
-    fetchData();
+
+    fetchData(); // Initial fetch
+
+    const intervalId = setInterval(fetchData, 300000); // Refresh every 5 minutes
+
+    return () => clearInterval(intervalId); // Cleanup on component unmount
   }, []);
 
   if (loading) {
