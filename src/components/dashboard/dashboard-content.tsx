@@ -15,14 +15,14 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { subDays, parseISO, isSameMonth, isSameYear } from 'date-fns';
+import { subDays, parseISO, isSameYear } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 
 
 function calculateStats(cves: CVE[]): CVEStats {
     if (cves.length === 0) {
         return {
-            totalThisMonth: 0,
+            totalThisYear: 0,
             criticalThisWeek: 0,
             mostAffectedProduct: '-',
             mostCommonCwe: '-',
@@ -32,7 +32,7 @@ function calculateStats(cves: CVE[]): CVEStats {
     const now = new Date();
     const startOfThisWeek = subDays(now, 7);
 
-    let totalThisMonth = 0;
+    let totalThisYear = 0;
     let criticalThisWeek = 0;
     const productCounts: { [key: string]: number } = {};
     const cweCounts: { [key: string]: number } = {};
@@ -41,8 +41,8 @@ function calculateStats(cves: CVE[]): CVEStats {
       if (!cve.publishedDate) return;
       const publishedDate = parseISO(cve.publishedDate);
 
-      if (isSameMonth(publishedDate, now) && isSameYear(publishedDate, now)) {
-        totalThisMonth++;
+      if (isSameYear(publishedDate, now)) {
+        totalThisYear++;
       }
 
       if (publishedDate >= startOfThisWeek && cve.severity === 'CRITICAL') {
@@ -58,7 +58,7 @@ function calculateStats(cves: CVE[]): CVEStats {
       }
       
       if (cve.cweId && cve.cweId !== 'N/A') {
-        cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
+        cweCounts[cve.cweId] = (cweCounts[cwe.cweId] || 0) + 1;
       }
     });
     
@@ -71,7 +71,7 @@ function calculateStats(cves: CVE[]): CVEStats {
         : "-";
 
     return {
-      totalThisMonth,
+      totalThisYear,
       criticalThisWeek,
       mostAffectedProduct,
       mostCommonCwe,
@@ -162,8 +162,8 @@ export function DashboardContent() {
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
-            title="CVEs Published This Month"
-            value={stats?.totalThisMonth.toString() || "0"}
+            title="CVEs Published This Year"
+            value={stats?.totalThisYear.toString() || "0"}
             icon={<CalendarDays className="text-green-400" />}
             />
             <SummaryCard
