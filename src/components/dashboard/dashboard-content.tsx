@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { subDays, parseISO, isSameYear } from 'date-fns';
+import { parseISO, isSameYear } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 
 
@@ -23,17 +23,16 @@ function calculateStats(cves: CVE[]): CVEStats {
     if (cves.length === 0) {
         return {
             totalThisYear: 0,
-            criticalThisWeek: 0,
+            criticalThisYear: 0,
             mostAffectedProduct: '-',
             mostCommonCwe: '-',
         };
     }
 
     const now = new Date();
-    const startOfThisWeek = subDays(now, 7);
 
     let totalThisYear = 0;
-    let criticalThisWeek = 0;
+    let criticalThisYear = 0;
     const productCounts: { [key: string]: number } = {};
     const cweCounts: { [key: string]: number } = {};
 
@@ -43,12 +42,11 @@ function calculateStats(cves: CVE[]): CVEStats {
 
       if (isSameYear(publishedDate, now)) {
         totalThisYear++;
+        if (cve.severity === 'CRITICAL') {
+          criticalThisYear++;
+        }
       }
-
-      if (publishedDate >= startOfThisWeek && cve.severity === 'CRITICAL') {
-        criticalThisWeek++;
-      }
-
+      
       if (cve.affectedProducts && Array.isArray(cve.affectedProducts)) {
         cve.affectedProducts.forEach(product => {
           if (product && product !== 'N/A') {
@@ -72,7 +70,7 @@ function calculateStats(cves: CVE[]): CVEStats {
 
     return {
       totalThisYear,
-      criticalThisWeek,
+      criticalThisYear,
       mostAffectedProduct,
       mostCommonCwe,
     };
@@ -94,7 +92,7 @@ export function DashboardContent() {
       setError(null);
       
       try {
-        const res = await fetch(`/api/nvd?resultsPerPage=2000`);
+        const res = await fetch(`/api/nvd`);
 
         if (!res.ok) {
             let errorMsg = `Failed to fetch data from NVD API.`;
@@ -167,8 +165,8 @@ export function DashboardContent() {
             icon={<CalendarDays className="text-green-400" />}
             />
             <SummaryCard
-            title="Critical Threats (This Week)"
-            value={stats?.criticalThisWeek.toString() || "0"}
+            title="Critical Threats (This Year)"
+            value={stats?.criticalThisYear.toString() || "0"}
             icon={<ShieldAlert className="text-red-400" />}
             />
             <SummaryCard

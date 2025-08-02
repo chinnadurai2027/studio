@@ -21,7 +21,7 @@ export interface CVE {
 
 export interface CVEStats {
   totalThisYear: number;
-  criticalThisWeek: number;
+  criticalThisYear: number;
   mostAffectedProduct: string;
   mostCommonCwe: string;
 }
