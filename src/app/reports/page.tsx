@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { DateRange } from 'react-day-picker';
-import { format } from 'date-fns';
+import { format, formatISO } from 'date-fns';
 import { jsPDF } from 'jspdf';
 import 'jspdf-autotable';
 import type { CVE } from '@/types/cve';
@@ -33,10 +33,10 @@ export default function ReportsPage() {
     setLoading(true);
 
     try {
-      const from = format(dateRange.from, "yyyy-MM-dd");
-      const to = format(dateRange.to, "yyyy-MM-dd");
+      const from = formatISO(dateRange.from, { representation: 'date' }) + 'T00:00:00.000Z';
+      const to = formatISO(dateRange.to, { representation: 'date' }) + 'T23:59:59.999Z';
 
-      const res = await fetch(`/api/nvd?startDate=${from}&endDate=${to}`); 
+      const res = await fetch(`/api/nvd?pubStartDate=${from}&pubEndDate=${to}`); 
       if (!res.ok) throw new Error("Failed to fetch CVE data from the NVD API.");
       
       const data = await res.json();

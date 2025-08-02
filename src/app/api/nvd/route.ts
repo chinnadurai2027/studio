@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
+import { subDays, format } from 'date-fns';
 
 const NVD_API_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
 const CISA_KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
@@ -109,11 +110,25 @@ export async function GET(request: Request) {
         // Build the URL for the NVD API request
         const nvdApiUrl = new URL(NVD_API_URL);
         searchParams.forEach((value, key) => {
-            nvdApiUrl.searchParams.append(key, value);
+            // Use 'pubStartDate' and 'pubEndDate' from the client if they exist
+            if (key === 'pubStartDate' || key === 'pubEndDate') {
+                 nvdApiUrl.searchParams.append(key, value);
+            } else if (key !== 'startDate' && key !== 'endDate') { // legacy params to ignore
+                 nvdApiUrl.searchParams.append(key, value);
+            }
         });
+        
+        // If no date range is provided by the client, default to the last 90 days
+        if (!nvdApiUrl.searchParams.has('pubStartDate') && !searchParams.has('startDate')) {
+            const now = new Date();
+            const ninetyDaysAgo = subDays(now, 90);
+            nvdApiUrl.searchParams.append('pubStartDate', format(ninetyDaysAgo, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
+            nvdApiUrl.searchParams.append('pubEndDate', format(now, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
+        }
+
 
         // Ensure there's a default limit if no params are sent
-        if (!nvdApiUrl.searchParams.toString()) {
+        if (!nvdApiUrl.searchParams.has('resultsPerPage')) {
             nvdApiUrl.searchParams.append('resultsPerPage', '100');
         }
 
