@@ -17,7 +17,7 @@ export function SummaryCard({ title, value, icon }: SummaryCardProps) {
         <div className="w-7 h-7 text-muted-foreground">{icon}</div>
       </CardHeader>
       <CardContent>
-        <div className="text-3xl font-bold font-headline">{value}</div>
+        <div className="text-3xl font-bold font-headline truncate" title={value}>{value}</div>
       </CardContent>
     </Card>
   );

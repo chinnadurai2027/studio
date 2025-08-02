@@ -92,13 +92,9 @@ export function DashboardContent() {
         setLoading(true);
         setError(null);
         
-        const endDate = new Date();
-        const startDate = subDays(endDate, 365); // Fetch for a year for better chart data
-
-        const pubStartDate = format(startDate, "yyyy-MM-dd'T'00:00:00.000");
-        const pubEndDate = format(endDate, "yyyy-MM-dd'T'23:59:59.999");
-        
-        const res = await fetch(`/api/nvd?resultsPerPage=2000&pubStartDate=${encodeURIComponent(pubStartDate)}&pubEndDate=${encodeURIComponent(pubEndDate)}`);
+        // Fetch the last 2000 results for a comprehensive, recent dataset.
+        // This is more reliable than using a wide date range which can cause NVD API errors.
+        const res = await fetch(`/api/nvd?resultsPerPage=2000`);
 
         if (!res.ok) {
             let errorMsg = `Failed to fetch data from NVD API.`;
@@ -171,12 +167,12 @@ export function DashboardContent() {
             icon={<ShieldAlert className="text-red-400" />}
             />
             <SummaryCard
-            title="Top Affected Product (30d)"
+            title="Top Affected Product (Recent)"
             value={stats?.mostAffectedProduct || "-"}
             icon={<Package className="text-sky-400" />}
             />
             <SummaryCard
-            title="Most Common Weakness (30d)"
+            title="Most Common Weakness (Recent)"
             value={stats?.mostCommonCwe || "-"}
             icon={<FileCode className="text-amber-400" />}
             />
@@ -184,7 +180,7 @@ export function DashboardContent() {
 
         {cves && cves.length > 0 ? <CveCharts cves={cves} /> : <Card><CardHeader><CardTitle>No Chart Data</CardTitle></CardHeader><CardContent><p>Not enough CVE data to render charts.</p></CardContent></Card>}
 
-        {cves && cves.length > 0 ? <CveTable initialCves={cves.slice(0,100)} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found for the last year.</p></CardContent></Card>}
+        {cves && cves.length > 0 ? <CveTable initialCves={cves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found for the last year.</p></CardContent></Card>}
     </div>
   );
 }
