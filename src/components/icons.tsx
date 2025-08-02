@@ -33,9 +33,6 @@ export function VulnSightLogo(props: SVGProps<SVGSVGElement>) {
             <title>VulnSight Logo</title>
             <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
             <circle cx="12" cy="12" r="3" />
-            <path d="m14 14 2 2" />
-            <path d="m20 5-2.5 2.5" />
-            <path d="m4 5 2.5 2.5" />
         </svg>
     );
 }

@@ -4,13 +4,13 @@ import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { CyberSentryLogo } from '@/components/icons';
+import { VulnSightLogo } from '@/components/icons';
 import { AppSidebarMenu } from '@/components/app-sidebar-menu';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 
 export const metadata: Metadata = {
-  title: 'CyberSentry - CVE Intelligence Platform',
+  title: 'VulnSight - CVE Intelligence Platform',
   description:
     'Visualize and analyze CVEs with a rich UI and deep functionality.',
   icons: {
@@ -39,9 +39,9 @@ export default function RootLayout({
               <Sidebar>
                 <SidebarHeader>
                   <div className="flex items-center gap-2">
-                    <CyberSentryLogo className="w-8 h-8 text-primary" />
+                    <VulnSightLogo className="w-8 h-8 text-primary" />
                     <h1 className="text-xl font-semibold font-headline text-primary">
-                      CyberSentry
+                      VulnSight
                     </h1>
                   </div>
                 </SidebarHeader>
@@ -58,7 +58,7 @@ export default function RootLayout({
                   </div>
                   <ThemeToggle />
                 </header>
-                <main className="flex-1 overflow-auto bg-gray-50/40 dark:bg-transparent">
+                <main className="flex-1 overflow-auto bg-gray-50/40 dark:bg-background/60">
                   {children}
                 </main>
               </SidebarInset>
