@@ -10,20 +10,19 @@ import {
   AlertCircle,
   Package,
   ShieldAlert,
-  ShieldCheck,
-  Activity,
   FileCode,
+  CalendarDays,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { subDays, isToday, parseISO, format } from 'date-fns';
+import { subDays, parseISO, isSameMonth, isSameYear } from 'date-fns';
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 
 
 function calculateStats(cves: CVE[]): CVEStats {
     if (cves.length === 0) {
         return {
-            totalToday: 0,
+            totalThisMonth: 0,
             criticalThisWeek: 0,
             mostAffectedProduct: '-',
             mostCommonCwe: '-',
@@ -33,7 +32,7 @@ function calculateStats(cves: CVE[]): CVEStats {
     const now = new Date();
     const startOfThisWeek = subDays(now, 7);
 
-    let totalToday = 0;
+    let totalThisMonth = 0;
     let criticalThisWeek = 0;
     const productCounts: { [key: string]: number } = {};
     const cweCounts: { [key: string]: number } = {};
@@ -42,8 +41,8 @@ function calculateStats(cves: CVE[]): CVEStats {
       if (!cve.publishedDate) return;
       const publishedDate = parseISO(cve.publishedDate);
 
-      if (isToday(publishedDate)) {
-        totalToday++;
+      if (isSameMonth(publishedDate, now) && isSameYear(publishedDate, now)) {
+        totalThisMonth++;
       }
 
       if (publishedDate >= startOfThisWeek && cve.severity === 'CRITICAL') {
@@ -72,7 +71,7 @@ function calculateStats(cves: CVE[]): CVEStats {
         : "-";
 
     return {
-      totalToday,
+      totalThisMonth,
       criticalThisWeek,
       mostAffectedProduct,
       mostCommonCwe,
@@ -163,9 +162,9 @@ export function DashboardContent() {
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
-            title="CVEs Published Today"
-            value={stats?.totalToday.toString() || "0"}
-            icon={<Activity className="text-green-400" />}
+            title="CVEs Published This Month"
+            value={stats?.totalThisMonth.toString() || "0"}
+            icon={<CalendarDays className="text-green-400" />}
             />
             <SummaryCard
             title="Critical Threats (This Week)"

@@ -20,7 +20,7 @@ export interface CVE {
 }
 
 export interface CVEStats {
-  totalToday: number;
+  totalThisMonth: number;
   criticalThisWeek: number;
   mostAffectedProduct: string;
   mostCommonCwe: string;
