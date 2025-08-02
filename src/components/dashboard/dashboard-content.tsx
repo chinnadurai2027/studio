@@ -11,6 +11,8 @@ import {
   Package,
   ShieldAlert,
   ShieldCheck,
+  Activity,
+  FileCode,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
@@ -91,12 +93,12 @@ export function DashboardContent() {
         setError(null);
         
         const endDate = new Date();
-        const startDate = subDays(endDate, 30);
+        const startDate = subDays(endDate, 365); // Fetch for a year for better chart data
 
         const pubStartDate = format(startDate, "yyyy-MM-dd'T'00:00:00.000");
         const pubEndDate = format(endDate, "yyyy-MM-dd'T'23:59:59.999");
         
-        const res = await fetch(`/api/nvd?pubStartDate=${encodeURIComponent(pubStartDate)}&pubEndDate=${encodeURIComponent(pubEndDate)}`);
+        const res = await fetch(`/api/nvd?resultsPerPage=2000&pubStartDate=${encodeURIComponent(pubStartDate)}&pubEndDate=${encodeURIComponent(pubEndDate)}`);
 
         if (!res.ok) {
             let errorMsg = `Failed to fetch data from NVD API.`;
@@ -154,35 +156,35 @@ export function DashboardContent() {
   return (
     <div className="p-4 md:p-6 grid gap-6">
         <div className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight font-headline">Dashboard</h1>
+            <h1 className="text-3xl font-bold tracking-tight font-headline">Threat Intelligence Dashboard</h1>
             <p className="text-muted-foreground">Your real-time command center for vulnerability intelligence.</p>
         </div>
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
             title="CVEs Published Today"
             value={stats?.totalToday.toString() || "0"}
-            icon={<ShieldCheck className="text-green-500" />}
+            icon={<Activity className="text-green-400" />}
             />
             <SummaryCard
-            title="Critical Threats (Last 7 Days)"
+            title="Critical Threats (This Week)"
             value={stats?.criticalThisWeek.toString() || "0"}
-            icon={<ShieldAlert className="text-red-500" />}
+            icon={<ShieldAlert className="text-red-400" />}
             />
             <SummaryCard
             title="Top Affected Product (30d)"
             value={stats?.mostAffectedProduct || "-"}
-            icon={<Package className="text-primary" />}
+            icon={<Package className="text-sky-400" />}
             />
             <SummaryCard
             title="Most Common Weakness (30d)"
             value={stats?.mostCommonCwe || "-"}
-            icon={<AlertCircle className="text-accent" />}
+            icon={<FileCode className="text-amber-400" />}
             />
         </div>
 
         {cves && cves.length > 0 ? <CveCharts cves={cves} /> : <Card><CardHeader><CardTitle>No Chart Data</CardTitle></CardHeader><CardContent><p>Not enough CVE data to render charts.</p></CardContent></Card>}
 
-        {cves && cves.length > 0 ? <CveTable initialCves={cves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found.</p></CardContent></Card>}
+        {cves && cves.length > 0 ? <CveTable initialCves={cves.slice(0,100)} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found for the last year.</p></CardContent></Card>}
     </div>
   );
 }

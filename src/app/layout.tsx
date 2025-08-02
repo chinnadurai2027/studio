@@ -1,22 +1,16 @@
 import type { Metadata } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
+import { GeistSans } from 'geist/font/sans';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { VulnSightLogo } from '@/components/icons';
+import { CyberSentryLogo } from '@/components/icons';
 import { AppSidebarMenu } from '@/components/app-sidebar-menu';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-body' });
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  variable: '--font-headline',
-});
-
 export const metadata: Metadata = {
-  title: 'VulnLens - CVE Intelligence Platform',
+  title: 'CyberSentry - CVE Intelligence Platform',
   description:
     'Visualize and analyze CVEs with a rich UI and deep functionality.',
   icons: {
@@ -32,11 +26,11 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} font-body antialiased`}
+        className={`${GeistSans.variable} font-sans antialiased`}
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
         >
@@ -45,9 +39,9 @@ export default function RootLayout({
               <Sidebar>
                 <SidebarHeader>
                   <div className="flex items-center gap-2">
-                    <VulnSightLogo className="w-8 h-8 text-primary" />
+                    <CyberSentryLogo className="w-8 h-8 text-primary" />
                     <h1 className="text-xl font-semibold font-headline text-primary">
-                      VulnLens
+                      CyberSentry
                     </h1>
                   </div>
                 </SidebarHeader>

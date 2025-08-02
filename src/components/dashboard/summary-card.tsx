@@ -9,12 +9,12 @@ interface SummaryCardProps {
 
 export function SummaryCard({ title, value, icon }: SummaryCardProps) {
   return (
-    <Card className="rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 border-l-4 border-primary">
+    <Card className="rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 hover:border-primary/50">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {title}
         </CardTitle>
-        <div className="w-7 h-7">{icon}</div>
+        <div className="w-7 h-7 text-muted-foreground">{icon}</div>
       </CardHeader>
       <CardContent>
         <div className="text-3xl font-bold font-headline">{value}</div>
