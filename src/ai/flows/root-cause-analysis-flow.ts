@@ -51,7 +51,7 @@ const cweAnalysisPrompt = ai.definePrompt({
 
     1.  **fundamentalCause**: Explain the root cause of this weakness in detail. Go beyond a simple definition. For example, for 'CWE-22' (Path Traversal), explain how it happens when user-supplied input is used to construct file paths without proper validation, allowing access to restricted directories.
     2.  **commonPatterns**: Based on the data, identify 2-3 recurring patterns. For each pattern, provide a short description and cite 1-2 example CVE IDs. A pattern could be a specific technology (e.g., "often found in Apache Struts plugins"), a feature type (e.g., "frequently occurs in file upload functions"), or an impact (e.g., "commonly leads to remote code execution").
-    3.  **susceptibleProducts**: Identify the top 2-3 products from the dataset that appear most susceptible to this CWE. For each product, provide a brief 'reasoning' based on the frequency and severity of related CVEs.
+    3.  **susceptibleProducts**: Identify the top 2-3 products from the dataset that appear most susceptible to this CWE. For each, provide a brief 'reasoning' based on the frequency and severity of related CVEs.
     4.  **strategicRecommendation**: Provide a high-level, actionable recommendation for an organization. This should be a strategic control, not a specific code fix. For example, for 'CWE-79' (XSS), you might recommend implementing a Content Security Policy (CSP) across all web applications and adopting a modern frontend framework with auto-escaping features.
 
     Do not simply list the CVEs. Synthesize the information to produce genuine insights.
@@ -81,7 +81,14 @@ const generateCweAnalysisFlow = ai.defineFlow(
     const relevantCves = allCves.filter(cve => cve.cweId === cweId);
 
     if (relevantCves.length === 0) {
-        throw new Error(`No CVE data found for CWE ${cweId} in the last 2000 entries from NVD.`);
+        // Instead of throwing an error, we return a "Not Found" like response
+        // that the frontend can gracefully handle.
+        return {
+            fundamentalCause: `No recent CVEs (from the last 2000 entries in NVD) were found for the weakness ${cweId}. This could mean it's a rare weakness, or it has not been seen in recently published vulnerabilities.`,
+            commonPatterns: [],
+            susceptibleProducts: [],
+            strategicRecommendation: "No specific recommendation can be generated without recent data. General advice is to keep all systems patched and follow secure coding practices.",
+        };
     }
     
     // To prevent model overload, limit the analysis to the 50 most recent relevant CVEs.
