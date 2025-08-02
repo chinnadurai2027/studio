@@ -129,7 +129,7 @@ function CweAnalysisClient({ cweId }: { cweId: string }) {
                                         Read more on cwe.mitre.org
                                         <ExternalLink className="ml-1 h-3 w-3" />
                                     </a>
-                                </Button>
+                                 </Button>
                             </CardContent>
                         </Card>
                     </div>
@@ -187,5 +187,6 @@ function AnalysisSkeleton() {
 }
 
 export default function CweAnalysisPage({ params }: { params: { cweId: string } }) {
-    return <CweAnalysisClient cweId={params.cweId} />;
+    const { cweId } = params;
+    return <CweAnalysisClient cweId={cweId} />;
 }
