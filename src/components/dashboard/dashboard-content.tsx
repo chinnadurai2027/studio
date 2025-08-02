@@ -58,7 +58,7 @@ function calculateStats(cves: CVE[]): CVEStats {
       }
       
       if (cve.cweId && cve.cweId !== 'N/A') {
-        cweCounts[cve.cweId] = (cweCounts[cwe.cweId] || 0) + 1;
+        cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
       }
     });
     
@@ -130,7 +130,7 @@ export function DashboardContent() {
     const intervalId = setInterval(fetchData, 300000); // Refresh every 5 minutes
 
     return () => clearInterval(intervalId); // Cleanup on component unmount
-  }, []);
+  }, [cves.length]);
 
   if (loading) {
     return (
