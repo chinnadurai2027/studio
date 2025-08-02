@@ -6,14 +6,13 @@ import Link from "next/link";
 import {
     LayoutDashboard,
     ShieldCheck,
-    BarChart,
-    Book,
-    Sparkles,
     Siren,
+    Package,
     PackageCheck,
     Target,
     BrainCircuit,
-    Package,
+    Sparkles,
+    Book,
 } from "lucide-react";
 
 import {

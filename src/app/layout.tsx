@@ -1,17 +1,14 @@
 
 import type { Metadata } from 'next';
-import { GeistSans } from 'geist/font/sans';
-import { GeistMono } from 'geist/font/mono';
+import { Inter } from 'next/font/google';
 import { Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toaster';
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { VulnLensLogo } from '@/components/icons';
-import { AppSidebarMenu } from '@/components/app-sidebar-menu';
-import { ThemeToggle } from '@/components/theme-toggle';
+import { MainNav } from '@/components/main-nav';
 
 
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' });
 
 export const metadata: Metadata = {
@@ -29,9 +26,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <body
-        className={`${spaceGrotesk.variable} font-sans antialiased`}
+        className={`font-sans antialiased`}
       >
         <ThemeProvider
           attribute="class"
@@ -39,31 +36,12 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <SidebarProvider>
-            <div className="flex min-h-screen">
-              <Sidebar>
-                <SidebarHeader>
-                  <div className="flex items-center gap-2">
-                    <VulnLensLogo className="w-8 h-8 text-primary" />
-                    <h1 className="text-xl font-semibold font-headline text-primary">
-                      VulnLens
-                    </h1>
-                  </div>
-                </SidebarHeader>
-                <SidebarContent>
-                  <AppSidebarMenu />
-                </SidebarContent>
-                <SidebarFooter>
-                  <ThemeToggle />
-                </SidebarFooter>
-              </Sidebar>
-              <SidebarInset className="flex flex-col">
-                <main className="flex-1 overflow-auto bg-background/60">
-                  {children}
-                </main>
-              </SidebarInset>
+            <div className="flex flex-col min-h-screen">
+              <MainNav />
+              <main className="flex-1 overflow-auto bg-background/60">
+                {children}
+              </main>
             </div>
-          </SidebarProvider>
           <Toaster />
         </ThemeProvider>
       </body>
