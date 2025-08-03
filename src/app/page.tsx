@@ -1,6 +1,4 @@
 
-"use client";
-
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -32,8 +30,8 @@ const features = [
 
 export default function Home() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4 md:p-6">
-      <div className="text-center mb-12">
+    <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4 md:p-6 animate-fade-in">
+      <div className="text-center mb-12 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
         <div className="inline-block p-4 mb-4 bg-primary/10 rounded-full">
             <VulnLensLogo className="w-16 h-16 text-primary" />
         </div>
@@ -44,8 +42,12 @@ export default function Home() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl w-full">
-        {features.map(({ href, label, icon: Icon, description }) => (
-          <Card key={href} className="flex flex-col bg-card/80 hover:bg-card hover:border-primary/50 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
+        {features.map(({ href, label, icon: Icon, description }, index) => (
+          <Card 
+            key={href} 
+            className="flex flex-col bg-card/80 hover:bg-card hover:border-primary/50 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1 animate-fade-in-up"
+            style={{ animationDelay: `${200 + index * 100}ms` }}
+          >
             <CardHeader className="flex-row items-center gap-4 space-y-0">
                 <div className="p-3 bg-primary/10 rounded-lg">
                     <Icon className="w-6 h-6 text-primary" />
@@ -65,7 +67,7 @@ export default function Home() {
           </Card>
         ))}
       </div>
-       <div className="mt-12 text-center">
+       <div className="mt-12 text-center animate-fade-in-up" style={{ animationDelay: '1200ms' }}>
             <Button variant="link" asChild>
                 <Link href="/docs">Read the Documentation</Link>
             </Button>

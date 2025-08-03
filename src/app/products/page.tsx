@@ -1,12 +1,8 @@
 
-"use client";
-
-import { useEffect, useState } from 'react';
 import type { CVE } from '@/types/cve';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 
@@ -15,48 +11,43 @@ interface ProductVulnerability {
   count: number;
 }
 
-export default function AffectedProductsPage() {
-  const [products, setProducts] = useState<ProductVulnerability[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+async function getProducts(): Promise<ProductVulnerability[]> {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_APP_URL}/api/nvd?resultsPerPage=2000`, { next: { revalidate: 3600 } }); 
+  if (!res.ok) {
+    throw new Error('Failed to fetch vulnerabilities from NVD API.');
+  }
+  const data = await res.json();
+  const cves: CVE[] = data.cves;
 
-  useEffect(() => {
-    async function fetchAndProcessCVEs() {
-      try {
-        const res = await fetch('/api/nvd?resultsPerPage=2000'); 
-        if (!res.ok) {
-          throw new Error('Failed to fetch vulnerabilities from NVD API.');
-        }
-        const data = await res.json();
-        const cves: CVE[] = data.cves;
-
-        const productCounts: { [key: string]: number } = {};
-        cves.forEach(cve => {
-          cve.affectedProducts.forEach(product => {
-            if (product !== "N/A") {
-                if (productCounts[product]) {
-                productCounts[product]++;
-                } else {
-                productCounts[product] = 1;
-                }
-            }
-          });
-        });
-
-        const productList = Object.entries(productCounts)
-          .map(([name, count]) => ({ name, count }))
-          .sort((a, b) => b.count - a.count);
-        
-        setProducts(productList);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An unknown error occurred');
-      } finally {
-        setLoading(false);
+  const productCounts: { [key: string]: number } = {};
+  cves.forEach(cve => {
+    cve.affectedProducts.forEach(product => {
+      if (product !== "N/A") {
+          if (productCounts[product]) {
+          productCounts[product]++;
+          } else {
+          productCounts[product] = 1;
+          }
       }
-    }
+    });
+  });
 
-    fetchAndProcessCVEs();
-  }, []);
+  const productList = Object.entries(productCounts)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
+  
+  return productList;
+}
+
+export default async function AffectedProductsPage() {
+  let products: ProductVulnerability[] = [];
+  let error: string | null = null;
+  
+  try {
+    products = await getProducts();
+  } catch(err) {
+    error = err instanceof Error ? err.message : 'An unknown error occurred';
+  }
 
   return (
     <div className="p-4 md:p-6 grid gap-6">
@@ -70,14 +61,7 @@ export default function AffectedProductsPage() {
           <CardTitle>Product Vulnerability Counts</CardTitle>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="space-y-4">
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-              <Skeleton className="h-8 w-full" />
-            </div>
-          ) : error ? (
+          {error ? (
             <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Error</AlertTitle>

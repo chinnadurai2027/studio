@@ -1,7 +1,6 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
 import type { CVE, CVEStats } from "@/types/cve";
 import { SummaryCard } from "./summary-card";
 import { CveCharts } from "./cve-charts";
@@ -76,68 +75,14 @@ function calculateStats(cves: CVE[]): CVEStats {
     };
 }
 
+interface DashboardContentProps {
+    initialCves: CVE[];
+    error?: string | null;
+}
 
-export function DashboardContent() {
-  const [stats, setStats] = useState<CVEStats | null>(null);
-  const [cves, setCves] = useState<CVE[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function DashboardContent({ initialCves, error }: DashboardContentProps) {
+  const stats = calculateStats(initialCves);
 
-  useEffect(() => {
-    async function fetchData() {
-      // Don't show loading spinner on background refresh
-      if (cves.length === 0) {
-        setLoading(true);
-      }
-      setError(null);
-      
-      try {
-        const res = await fetch(`/api/nvd`);
-
-        if (!res.ok) {
-            let errorMsg = `Failed to fetch data from NVD API.`;
-            try {
-                const errorData = await res.json();
-                if(errorData.message && errorData.message.includes('API key')) {
-                  errorMsg = 'The NVD_API_KEY is missing or invalid. Please add it to your .env file to use the app.';
-                } else if (errorData.message) {
-                  errorMsg = errorData.message;
-                }
-            } catch (e) {
-                // Ignore if response is not json
-            }
-            throw new Error(errorMsg);
-        }
-
-        const data = await res.json();
-        const cvesData: CVE[] = data.cves;
-        
-        setCves(cvesData);
-        setStats(calculateStats(cvesData));
-
-      } catch (error) {
-        console.error("Failed to fetch dashboard data:", error);
-        setError(error instanceof Error ? error.message : "An unknown error occurred");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchData(); // Initial fetch
-
-    const intervalId = setInterval(fetchData, 300000); // Refresh every 5 minutes
-
-    return () => clearInterval(intervalId); // Cleanup on component unmount
-  }, [cves.length]);
-
-  if (loading) {
-    return (
-      <div className="p-4 md:p-6">
-        <DashboardSkeleton />
-      </div>
-    );
-  }
-  
   if (error) {
     return (
       <div className="p-4 md:p-6">
@@ -148,6 +93,14 @@ export function DashboardContent() {
                 {error}
             </AlertDescription>
         </Alert>
+      </div>
+    );
+  }
+
+  if (!initialCves) {
+    return (
+      <div className="p-4 md:p-6">
+        <DashboardSkeleton />
       </div>
     );
   }
@@ -181,9 +134,9 @@ export function DashboardContent() {
             />
         </div>
 
-        {cves && cves.length > 0 ? <CveCharts cves={cves} /> : <Card><CardHeader><CardTitle>No Chart Data</CardTitle></CardHeader><CardContent><p>Not enough CVE data to render charts.</p></CardContent></Card>}
+        {initialCves && initialCves.length > 0 ? <CveCharts cves={initialCves} /> : <Card><CardHeader><CardTitle>No Chart Data</CardTitle></CardHeader><CardContent><p>Not enough CVE data to render charts.</p></CardContent></Card>}
 
-        {cves && cves.length > 0 ? <CveTable initialCves={cves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found for the last year.</p></CardContent></Card>}
+        {initialCves && initialCves.length > 0 ? <CveTable initialCves={initialCves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found for the last year.</p></CardContent></Card>}
     </div>
   );
 }
