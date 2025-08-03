@@ -34,10 +34,10 @@ export default function Home() {
   return (
     <div className="flex flex-col items-center justify-center min-h-screen bg-background p-4 md:p-6">
       <div className="text-center mb-12">
-        <div className="inline-block mb-4">
+        <div className="inline-block p-4 mb-4 bg-primary/10 rounded-full">
             <VulnLensLogo className="w-16 h-16 text-primary" />
         </div>
-        <h1 className="text-5xl font-bold font-headline tracking-tighter">Welcome to VulnLens</h1>
+        <h1 className="text-5xl font-bold font-headline tracking-tighter text-foreground">Welcome to VulnLens</h1>
         <p className="text-lg text-muted-foreground mt-2 max-w-2xl mx-auto">
           Your command center for CVE intelligence. Explore real-time data, run AI-powered analyses, and gain actionable insights into the threat landscape.
         </p>
@@ -45,18 +45,18 @@ export default function Home() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl w-full">
         {features.map(({ href, label, icon: Icon, description }) => (
-          <Card key={href} className="flex flex-col hover:border-primary/80 hover:shadow-lg transition-all duration-300">
+          <Card key={href} className="flex flex-col bg-card/80 hover:bg-card hover:border-primary/50 hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1">
             <CardHeader className="flex-row items-center gap-4 space-y-0">
-                <div className="p-2 bg-primary/10 rounded-lg">
+                <div className="p-3 bg-primary/10 rounded-lg">
                     <Icon className="w-6 h-6 text-primary" />
                 </div>
-                <CardTitle className="font-headline text-xl">{label}</CardTitle>
+                <CardTitle className="font-headline text-xl text-card-foreground">{label}</CardTitle>
             </CardHeader>
             <CardContent className="flex-grow">
               <CardDescription>{description}</CardDescription>
             </CardContent>
             <CardFooter>
-              <Button asChild className="w-full">
+              <Button asChild className="w-full" variant="secondary">
                 <Link href={href}>
                   Open <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
