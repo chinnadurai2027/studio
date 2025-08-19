@@ -83,21 +83,7 @@ interface DashboardContentProps {
 export function DashboardContent({ initialCves, error }: DashboardContentProps) {
   const stats = calculateStats(initialCves);
 
-  if (error) {
-    return (
-      <div className="p-4 md:p-6">
-        <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Error Loading Dashboard</AlertTitle>
-            <AlertDescription>
-                {error}
-            </AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
-
-  if (!initialCves) {
+  if (!initialCves && !error) {
     return (
       <div className="p-4 md:p-6">
         <DashboardSkeleton />
@@ -111,6 +97,16 @@ export function DashboardContent({ initialCves, error }: DashboardContentProps) 
             <h1 className="text-3xl font-bold tracking-tight font-headline">Threat Intelligence Dashboard</h1>
             <p className="text-muted-foreground">Your real-time command center for vulnerability intelligence.</p>
         </div>
+         {error && (
+            <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Error Loading Dashboard</AlertTitle>
+                <AlertDescription>
+                   <p>{error}</p>
+                   <p className="mt-2 text-xs">Please ensure your NVD_API_KEY is correct in the .env file and that the NVD services are available.</p>
+                </AlertDescription>
+            </Alert>
+         )}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
             <SummaryCard
             title="CVEs Published This Year"
@@ -136,7 +132,7 @@ export function DashboardContent({ initialCves, error }: DashboardContentProps) 
 
         {initialCves && initialCves.length > 0 ? <CveCharts cves={initialCves} /> : <Card><CardHeader><CardTitle>No Chart Data</CardTitle></CardHeader><CardContent><p>Not enough CVE data to render charts.</p></CardContent></Card>}
 
-        {initialCves && initialCves.length > 0 ? <CveTable initialCves={initialCves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found for the last year.</p></CardContent></Card>}
+        {initialCves && initialCves.length > 0 ? <CveTable initialCves={initialCves} /> : <Card><CardHeader><CardTitle>No Vulnerabilities</CardTitle></CardHeader><CardContent><p>No CVE data found. This may be due to the API error above.</p></CardContent></Card>}
     </div>
   );
 }

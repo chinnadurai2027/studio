@@ -9,7 +9,7 @@ async function getCves(): Promise<CVE[]> {
   const API_KEY = process.env.NVD_API_KEY;
   if (!API_KEY) {
     console.error("NVD_API_KEY is not set.");
-    throw new Error('The NVD_API_KEY is missing or invalid. Please add it to your .env file to use the app.');
+    throw new Error('The NVD_API_KEY is missing. Please add it to your .env file to use the app.');
   }
 
   const NVD_API_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
@@ -49,7 +49,7 @@ async function getCves(): Promise<CVE[]> {
   if (!nvdResponse.ok) {
       const errorBody = await nvdResponse.text();
       console.error("[NVD_API_ERROR]", nvdResponse.status, errorBody);
-      throw new Error('Failed to fetch data from NVD API.');
+      throw new Error('Failed to fetch data from NVD API. The service may be temporarily unavailable or the API key may be invalid.');
   }
 
   const data = await nvdResponse.json();
@@ -122,9 +122,10 @@ export default async function VulnerabilitiesPage() {
       {error ? (
          <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Error</AlertTitle>
+            <AlertTitle>Error Loading Vulnerabilities</AlertTitle>
             <AlertDescription>
-                {error}
+                <p>{error}</p>
+                <p className="mt-2 text-xs">Please ensure your NVD_API_KEY is correct in the .env file and that the NVD services are available.</p>
             </AlertDescription>
         </Alert>
       ) : (

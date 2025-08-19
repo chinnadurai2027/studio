@@ -7,7 +7,7 @@ async function getCves(): Promise<CVE[]> {
   const API_KEY = process.env.NVD_API_KEY;
   if (!API_KEY) {
     console.error("NVD_API_KEY is not set.");
-    throw new Error('The NVD_API_KEY is missing or invalid. Please add it to your .env file to use the app.');
+    throw new Error('The NVD_API_KEY is missing. Please add it to your .env file to use the app.');
   }
 
   const NVD_API_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
@@ -47,7 +47,7 @@ async function getCves(): Promise<CVE[]> {
   if (!nvdResponse.ok) {
       const errorBody = await nvdResponse.text();
       console.error("[NVD_API_ERROR]", nvdResponse.status, errorBody);
-      throw new Error('Failed to fetch data from NVD API.');
+      throw new Error('Failed to fetch data from NVD API. The service may be temporarily unavailable or the API key may be invalid.');
   }
 
   const data = await nvdResponse.json();
@@ -105,6 +105,8 @@ export default async function DashboardPage() {
     const cves = await getCves();
     return <DashboardContent initialCves={cves} />;
   } catch (error) {
-     return <DashboardContent initialCves={[]} error={error instanceof Error ? error.message : "An unknown error occurred."} />;
+     const errorMessage = error instanceof Error ? error.message : "An unknown error occurred while fetching dashboard data.";
+     console.error("Dashboard Page Error:", errorMessage);
+     return <DashboardContent initialCves={[]} error={errorMessage} />;
   }
 }
