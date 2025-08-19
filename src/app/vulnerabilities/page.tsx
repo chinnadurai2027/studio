@@ -7,9 +7,8 @@ import { subDays, format } from 'date-fns';
 
 async function getCves(): Promise<CVE[]> {
   const API_KEY = process.env.NVD_API_KEY;
-  if (!API_KEY) {
-    console.error("NVD_API_KEY is not set.");
-    throw new Error('The NVD_API_KEY is missing. Please add it to your .env file to use the app.');
+  if (!API_KEY || API_KEY === 'YOUR_API_KEY_HERE') {
+    throw new Error('The NVD_API_KEY is missing or invalid. Please add it to your .env file to use the app.');
   }
 
   const NVD_API_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0';

@@ -12,62 +12,62 @@ interface ProductVulnerability {
   count: number;
 }
 
-async function getProducts(): Promise<ProductVulnerability[]> {
-  const API_KEY = process.env.NVD_API_KEY;
-  if (!API_KEY) {
-    throw new Error('The NVD_API_KEY is missing or invalid. Please add it to your .env file to use the app.');
-  }
-  
-  const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
-  const res = await fetch(url, { 
-    headers: { 'apiKey': API_KEY },
-    next: { revalidate: 3600 } 
-  }); 
+async function getProducts(): Promise<{ products: ProductVulnerability[], error: string | null }> {
+  try {
+    const API_KEY = process.env.NVD_API_KEY;
+    if (!API_KEY || API_KEY === 'YOUR_API_KEY_HERE') {
+      throw new Error('The NVD_API_KEY is missing or invalid. Please add it to your .env file to use the app.');
+    }
+    
+    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
+    const res = await fetch(url, { 
+      headers: { 'apiKey': API_KEY },
+      next: { revalidate: 3600 } 
+    }); 
 
-  if (!res.ok) {
-    throw new Error('Failed to fetch vulnerabilities from NVD API.');
-  }
-  const data = await res.json();
-  const nvdCves = data.vulnerabilities || [];
-  const cves: CVE[] = nvdCves.map((v: any) => transformNvdToCve(v)).filter(Boolean);
+    if (!res.ok) {
+      throw new Error('Failed to fetch vulnerabilities from NVD API.');
+    }
+    const data = await res.json();
+    const nvdCves = data.vulnerabilities || [];
+    const cves: CVE[] = nvdCves.map((v: any) => transformNvdToCve(v)).filter(Boolean);
 
-
-  const productCounts: { [key: string]: number } = {};
-  cves.forEach(cve => {
-    cve.affectedProducts.forEach(product => {
-      if (product !== "N/A") {
-          if (productCounts[product]) {
-          productCounts[product]++;
-          } else {
-          productCounts[product] = 1;
-          }
-      }
+    const productCounts: { [key: string]: number } = {};
+    cves.forEach(cve => {
+      cve.affectedProducts.forEach(product => {
+        if (product !== "N/A") {
+            if (productCounts[product]) {
+            productCounts[product]++;
+            } else {
+            productCounts[product] = 1;
+            }
+        }
+      });
     });
-  });
 
-  const productList = Object.entries(productCounts)
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
-  
-  return productList;
+    const productList = Object.entries(productCounts)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+    
+    return { products: productList, error: null };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'An unknown error occurred';
+    console.error("Error in getProducts:", message);
+    return { products: [], error: message };
+  }
 }
 
 export default async function AffectedProductsPage() {
-  let products: ProductVulnerability[] = [];
-  let error: string | null = null;
-  
-  try {
-    products = await getProducts();
-  } catch(err) {
-    error = err instanceof Error ? err.message : 'An unknown error occurred';
-  }
+  const { products, error } = await getProducts();
 
   return (
     <div className="p-4 md:p-6 grid gap-6">
-      <h1 className="text-3xl font-bold tracking-tight font-headline">Affected Products</h1>
-      <p className="text-muted-foreground">
-        A list of products and the number of recent vulnerabilities associated with them.
-      </p>
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight font-headline">Affected Products</h1>
+        <p className="text-muted-foreground">
+          A list of products and the number of recent vulnerabilities associated with them.
+        </p>
+      </div>
 
       <Card>
         <CardHeader>
@@ -77,9 +77,10 @@ export default async function AffectedProductsPage() {
           {error ? (
             <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Error</AlertTitle>
+                <AlertTitle>Error Loading Products</AlertTitle>
                 <AlertDescription>
-                    {error}
+                    <p>{error}</p>
+                    <p className="mt-2 text-xs">Please ensure your NVD_API_KEY is correct in the .env file and that the NVD services are available.</p>
                 </AlertDescription>
             </Alert>
           ) : (

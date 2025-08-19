@@ -100,10 +100,10 @@ export function DashboardContent({ initialCves, error }: DashboardContentProps) 
          {error && (
             <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Error Loading Dashboard</AlertTitle>
+                <AlertTitle>Error Loading Dashboard Data</AlertTitle>
                 <AlertDescription>
                    <p>{error}</p>
-                   <p className="mt-2 text-xs">Please ensure your NVD_API_KEY is correct in the .env file and that the NVD services are available.</p>
+                   <p className="mt-2 text-xs">Please ensure your NVD_API_KEY is correct in the .env file and that the NVD services are available. You may need to request a new key from the NVD website.</p>
                 </AlertDescription>
             </Alert>
          )}
