@@ -5,6 +5,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
+import { transformNvdToCve } from '@/lib/utils';
 
 interface ProductVulnerability {
   name: string;
@@ -12,12 +13,24 @@ interface ProductVulnerability {
 }
 
 async function getProducts(): Promise<ProductVulnerability[]> {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_APP_URL}/api/nvd?resultsPerPage=2000`, { next: { revalidate: 3600 } }); 
+  const API_KEY = process.env.NVD_API_KEY;
+  if (!API_KEY) {
+    throw new Error('The NVD_API_KEY is missing or invalid. Please add it to your .env file to use the app.');
+  }
+  
+  const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
+  const res = await fetch(url, { 
+    headers: { 'apiKey': API_KEY },
+    next: { revalidate: 3600 } 
+  }); 
+
   if (!res.ok) {
     throw new Error('Failed to fetch vulnerabilities from NVD API.');
   }
   const data = await res.json();
-  const cves: CVE[] = data.cves;
+  const nvdCves = data.vulnerabilities || [];
+  const cves: CVE[] = nvdCves.map((v: any) => transformNvdToCve(v)).filter(Boolean);
+
 
   const productCounts: { [key: string]: number } = {};
   cves.forEach(cve => {
