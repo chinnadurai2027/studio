@@ -2,6 +2,7 @@
 "use client";
 
 import { useMemo } from 'react';
+import * as React from 'react';
 import Link from 'next/link';
 import type { CVE } from '@/types/cve';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
