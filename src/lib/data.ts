@@ -4,6 +4,9 @@
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
 import { subDays, format } from 'date-fns';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const NVD_API_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
 const CISA_KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
