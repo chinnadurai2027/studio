@@ -4,12 +4,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { CVE } from "@/types/cve";
 
-async function getCves(): Promise<{cves: CVE[], error?: string}> {
-  // Always fetch from the internal API route which handles auth and enrichment
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
-  const url = `${baseUrl}/api/nvd?resultsPerPage=1000`;
+export default async function VulnerabilitiesPage() {
+  let cves: CVE[] = [];
+  let error: string | undefined;
   
   try {
+    // This URL must be absolute when fetching from a Server Component
+    const url = `http://localhost:3000/api/nvd?resultsPerPage=1000`;
     const response = await fetch(url, { next: { revalidate: 3600 } }); // Revalidate every hour
 
     if (!response.ok) {
@@ -18,17 +19,13 @@ async function getCves(): Promise<{cves: CVE[], error?: string}> {
     }
 
     const data = await response.json();
-    return { cves: data.cves };
+    cves = data.cves;
     
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "An unknown error occurred during data fetching.";
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "An unknown error occurred during data fetching.";
     console.error("[get_cves_vulnerabilities_error]", message);
-    return { cves: [], error: message };
+    error = message;
   }
-}
-
-export default async function VulnerabilitiesPage() {
-  const { cves, error } = await getCves();
 
   return (
     <div className="p-4 md:p-6">
