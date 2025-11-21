@@ -109,10 +109,6 @@ export async function fetchCves(params: URLSearchParams): Promise<{ cves: CVE[],
         nvdApiUrl.searchParams.append('pubEndDate', format(now, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
     }
 
-    if (!nvdApiUrl.searchParams.has('resultsPerPage')) {
-        nvdApiUrl.searchParams.append('resultsPerPage', '100');
-    }
-
     const [nvdResponse, cisaKevSet] = await Promise.all([
         fetch(nvdApiUrl.toString(), { 
             headers: { 'apiKey': API_KEY },
