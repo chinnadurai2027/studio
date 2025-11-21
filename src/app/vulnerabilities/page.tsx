@@ -3,32 +3,22 @@ import { CveTable } from "@/components/dashboard/cve-table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { CVE } from "@/types/cve";
+import { fetchCves } from "@/lib/data";
 
-
-async function getCves() {
-    try {
-        const res = await fetch('http://localhost:3000/api/nvd?resultsPerPage=1000', { next: { revalidate: 3600 } });
-
-        if (!res.ok) {
-            const errorText = await res.text();
-            throw new Error(`Failed to fetch vulnerability data: ${res.status} ${errorText}`);
-        }
-        
-        const data = await res.json();
-        return { cves: data.cves as CVE[], error: null };
-
-    } catch (err) {
-        const message = err instanceof Error ? err.message : "An unknown error occurred.";
-        console.error("[get_cves_vulnerabilities_error]", message);
-        return { cves: [], error: message };
-    }
-}
 
 export default async function VulnerabilitiesPage() {
-  const { cves, error } = await getCves();
+  let cves: CVE[] = [];
+  let error: string | null = null;
 
-  if (error) {
-    console.error("[get_cves_vulnerabilities_error]", error);
+  try {
+    const params = new URLSearchParams();
+    params.append('resultsPerPage', '1000');
+    const data = await fetchCves(params);
+    cves = data.cves;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "An unknown error occurred during data fetching.";
+    console.error("[get_cves_vulnerabilities_error]", message);
+    error = message;
   }
 
   return (
