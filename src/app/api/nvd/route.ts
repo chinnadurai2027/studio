@@ -6,17 +6,14 @@ import { subDays, format } from 'date-fns';
 
 const NVD_API_URL = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
 const CISA_KEV_URL = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json';
-const API_KEY = process.env.NVD_API_KEY;
 
 // --- Configuration for Organizational Risk Scoring (Simulated) ---
-// In a real app, this would come from a user's settings database.
 const RISK_WEIGHTS = {
     cvssScore: 0.4,       // 40%
     cisaKev: 0.4,         // 40%
     assetCriticality: 0.2 // 20%
 };
 
-// Simplified mapping of product names to criticality levels.
 const ASSET_CRITICALITY_MAP: { [key: string]: 'CRITICAL' | 'HIGH' | 'MEDIUM' } = {
     'apache': 'CRITICAL',
     'microsoft': 'CRITICAL',
@@ -58,7 +55,6 @@ async function getCisaKevCatalog(): Promise<Set<string>> {
 function calculateOrganizationalRisk(cve: CVE): CVE {
     const isKev = cve.riskFactors?.cisaKev || false;
     
-    // 1. Calculate Asset Criticality Score
     let maxCriticalityScore = CRITICALITY_SCORE_MAP.LOW;
     let criticalAsset = 'Default';
     for (const product of cve.affectedProducts) {
@@ -75,16 +71,10 @@ function calculateOrganizationalRisk(cve: CVE): CVE {
         }
     }
 
-    // 2. Normalize CVSS score to a 0-10 scale (it's already on this scale)
     const cvssComponent = cve.cvssScore * RISK_WEIGHTS.cvssScore;
-
-    // 3. CISA KEV component (binary: 10 if present, 0 otherwise)
     const kevComponent = (isKev ? 10.0 : 0) * RISK_WEIGHTS.cisaKev;
-
-    // 4. Asset Criticality component
     const criticalityComponent = maxCriticalityScore * RISK_WEIGHTS.assetCriticality;
     
-    // 5. Calculate final weighted score
     const finalScore = cvssComponent + kevComponent + criticalityComponent;
     
     cve.organizationalRiskScore = parseFloat(finalScore.toFixed(1));
@@ -100,6 +90,7 @@ function calculateOrganizationalRisk(cve: CVE): CVE {
 }
 
 export async function GET(request: Request) {
+    const API_KEY = process.env.NVD_API_KEY;
     if (!API_KEY) {
         return new NextResponse(JSON.stringify({ message: 'NVD API key is not configured on the server.' }), { status: 500, headers: { 'Content-Type': 'application/json' }});
     }
@@ -107,27 +98,18 @@ export async function GET(request: Request) {
     try {
         const { searchParams } = new URL(request.url);
         
-        // Build the URL for the NVD API request
         const nvdApiUrl = new URL(NVD_API_URL);
         searchParams.forEach((value, key) => {
-            // Use 'pubStartDate' and 'pubEndDate' from the client if they exist
-            if (key === 'pubStartDate' || key === 'pubEndDate') {
-                 nvdApiUrl.searchParams.append(key, value);
-            } else if (key !== 'startDate' && key !== 'endDate') { // legacy params to ignore
-                 nvdApiUrl.searchParams.append(key, value);
-            }
+            nvdApiUrl.searchParams.append(key, value);
         });
         
-        // If no date range is provided by the client, default to the last 90 days
-        if (!nvdApiUrl.searchParams.has('pubStartDate') && !searchParams.has('startDate')) {
+        if (!nvdApiUrl.searchParams.has('pubStartDate')) {
             const now = new Date();
             const ninetyDaysAgo = subDays(now, 90);
             nvdApiUrl.searchParams.append('pubStartDate', format(ninetyDaysAgo, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
             nvdApiUrl.searchParams.append('pubEndDate', format(now, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'"));
         }
 
-
-        // Ensure there's a default limit if no params are sent
         if (!nvdApiUrl.searchParams.has('resultsPerPage')) {
             nvdApiUrl.searchParams.append('resultsPerPage', '100');
         }
