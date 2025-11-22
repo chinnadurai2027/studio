@@ -92,7 +92,7 @@ export function DashboardContent({ initialCves, error }: DashboardContentProps) 
   }
 
   return (
-    <div className="p-4 md:p-6 grid gap-6">
+    <div className="p-4 md:p-6 grid gap-6 animate-fade-in-up">
         <div className="space-y-2">
             <h1 className="text-3xl font-bold tracking-tight font-headline">Threat Intelligence Dashboard</h1>
             <p className="text-muted-foreground">Your real-time command center for vulnerability intelligence.</p>

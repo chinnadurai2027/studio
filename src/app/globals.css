@@ -4,59 +4,59 @@
 
 @layer base {
   :root {
-    --background: 220 23% 96%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 210 100% 70%; /* Vibrant Blue */
-    --primary-foreground: 222 47% 11%;
-    --secondary: 220 16% 94%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 220 16% 94%;
-    --muted-foreground: 220 9% 46%;
-    --accent: 48 96% 50%; /* Amber/Gold */
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 222 47% 11%;
-    --radius: 0.5rem;
-    --chart-1: 210 100% 70%;
-    --chart-2: 48 96% 50%;
-    --chart-3: 0 84% 60%;
-    --chart-4: 142 71% 45%;
-    --chart-5: 265 89% 71%;
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 240 10% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 265 89% 71%; /* Soft Lavender */
+    --primary-foreground: 0 0% 98%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 333 93% 66%; /* Warm Pink */
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 265 89% 71%;
+    --radius: 0.8rem;
+    --chart-1: 265 89% 71%;
+    --chart-2: 333 93% 66%;
+    --chart-3: 210 100% 70%;
+    --chart-4: 48 96% 50%;
+    --chart-5: 142 71% 45%;
   }
 
   .dark {
-    --background: 222 47% 11%; /* #0A192F - Dark Navy */
-    --foreground: 220 16% 94%; /* Light Slate */
-    --card: 222 43% 16%; /* #112240 - Lighter Navy/Slate */
-    --card-foreground: 220 16% 94%;
-    --popover: 222 47% 11%;
-    --popover-foreground: 220 16% 94%;
-    --primary: 210 100% 70%; /* Vibrant Blue */
-    --primary-foreground: 222 47% 11%;
-    --secondary: 222 30% 25%;
-    --secondary-foreground: 220 16% 94%;
-    --muted: 222 30% 25%;
-    --muted-foreground: 220 12% 65%;
-    --accent: 48 96% 50%; /* Amber/Gold */
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 220 16% 94%;
-    --border: 222 30% 25%;
-    --input: 222 30% 25%;
-    --ring: 210 100% 70%;
-    --radius: 0.5rem;
-    --chart-1: 210 100% 70%;
-    --chart-2: 48 96% 50%;
-    --chart-3: 0 63% 31%;
-    --chart-4: 142 71% 45%;
-    --chart-5: 265 89% 71%;
+    --background: 224 71.4% 4.1%;
+    --foreground: 210 20% 98%;
+    --card: 224 71.4% 4.1%;
+    --card-foreground: 210 20% 98%;
+    --popover: 224 71.4% 4.1%;
+    --popover-foreground: 210 20% 98%;
+    --primary: 265 89% 71%; /* Soft Lavender */
+    --primary-foreground: 210 20% 98%;
+    --secondary: 215 27.9% 16.9%;
+    --secondary-foreground: 210 20% 98%;
+    --muted: 215 27.9% 16.9%;
+    --muted-foreground: 217.9 10.6% 64.9%;
+    --accent: 333 93% 66%; /* Warm Pink */
+    --accent-foreground: 210 20% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 20% 98%;
+    --border: 215 27.9% 16.9%;
+    --input: 215 27.9% 16.9%;
+    --ring: 265 89% 71%;
+    --radius: 0.8rem;
+    --chart-1: 265 89% 71%;
+    --chart-2: 333 93% 66%;
+    --chart-3: 210 100% 70%;
+    --chart-4: 48 96% 50%;
+    --chart-5: 142 71% 45%;
   }
 }
 

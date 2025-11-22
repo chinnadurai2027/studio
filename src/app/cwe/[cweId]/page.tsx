@@ -43,7 +43,7 @@ function CweAnalysisClient({ cweId }: { cweId: string }) {
     }, [cweId, toast]);
 
     return (
-        <div className="p-4 md:p-6 grid gap-6">
+        <div className="p-4 md:p-6 grid gap-6 animate-fade-in-up">
             <div className="flex items-center gap-4">
                 <Button variant="outline" size="icon" asChild>
                     <Link href="/weaknesses"><ArrowLeft /></Link>

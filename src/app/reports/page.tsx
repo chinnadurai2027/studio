@@ -90,7 +90,7 @@ export default function ReportsPage() {
 
 
   return (
-    <div className="p-4 md:p-6 grid gap-6">
+    <div className="p-4 md:p-6 grid gap-6 animate-fade-in-up">
       <h1 className="text-3xl font-bold tracking-tight font-headline">Generate Report</h1>
       <p className="text-muted-foreground">
         Create and download a PDF summary of vulnerabilities within a specific date range from the NVD.

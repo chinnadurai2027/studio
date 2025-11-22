@@ -73,7 +73,7 @@ export default function SupplyChainPage() {
   };
 
   return (
-    <div className="p-4 md:p-6 grid gap-6">
+    <div className="p-4 md:p-6 grid gap-6 animate-fade-in-up">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight font-headline flex items-center gap-2">
           <PackageCheck className="w-8 h-8 text-accent" />

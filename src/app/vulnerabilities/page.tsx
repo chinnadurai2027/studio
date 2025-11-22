@@ -22,7 +22,7 @@ export default async function VulnerabilitiesPage() {
   }
 
   return (
-    <div className="p-4 md:p-6">
+    <div className="p-4 md:p-6 animate-fade-in-up">
       <div className="space-y-2 mb-6">
         <h1 className="text-3xl font-bold tracking-tight font-headline">Vulnerability Feed</h1>
         <p className="text-muted-foreground">
