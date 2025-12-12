@@ -68,8 +68,16 @@ const generateAttackPathFlow = ai.defineFlow(
     outputSchema: AttackPathOutputSchema,
   },
   async (input) => {
-    const { output } = await attackPathPrompt(input);
-    return output!;
+    try {
+        const { output } = await attackPathPrompt(input);
+        return output!;
+    } catch (error) {
+        console.error("AI Attack Path generation failed:", error);
+        if (error instanceof Error && (error.message.includes('429') || error.message.includes('503'))) {
+            throw new Error('The AI model is currently overloaded. Please try again in a moment.');
+        }
+        throw new Error('An unexpected AI error occurred during attack path simulation.');
+    }
   }
 );
 

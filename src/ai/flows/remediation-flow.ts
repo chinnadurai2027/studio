@@ -68,8 +68,16 @@ const generateRemediationFlow = ai.defineFlow(
     outputSchema: RemediationOutputSchema,
   },
   async (input) => {
-    const { output } = await remediationPrompt(input);
-    return output!;
+    try {
+        const { output } = await remediationPrompt(input);
+        return output!;
+    } catch (error) {
+        console.error("AI Remediation generation failed:", error);
+        if (error instanceof Error && (error.message.includes('429') || error.message.includes('503'))) {
+            throw new Error('The AI model is currently overloaded. Please try again in a moment.');
+        }
+        throw new Error('An unexpected AI error occurred during remediation generation.');
+    }
   }
 );
 
