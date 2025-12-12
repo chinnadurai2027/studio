@@ -112,7 +112,7 @@ export async function fetchCves(params: URLSearchParams): Promise<{ cves: CVE[],
     const [nvdResponse, cisaKevSet] = await Promise.all([
         fetch(nvdApiUrl.toString(), { 
             headers: { 'apiKey': API_KEY },
-            next: { revalidate: 3600 } // Cache the response for 1 hour
+            cache: 'no-store' // Disable caching for this large data fetch
         }),
         getCisaKevCatalog()
     ]);
