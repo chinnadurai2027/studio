@@ -28,6 +28,7 @@ const RemediationOutputSchema = z.object({
     language: z.string().describe("The programming language of the code snippet (e.g., 'javascript', 'python', 'java')."),
     code: z.string().describe("The example code snippet demonstrating the fix."),
   })),
+  error: z.string().optional(),
 });
 export type RemediationOutput = z.infer<typeof RemediationOutputSchema>;
 
@@ -74,9 +75,9 @@ const generateRemediationFlow = ai.defineFlow(
     } catch (error) {
         console.error("AI Remediation generation failed:", error);
         if (error instanceof Error && (error.message.includes('429') || error.message.includes('503'))) {
-            throw new Error('The AI model is currently overloaded. Please try again in a moment.');
+            return { error: 'The AI model is currently overloaded. Please try again in a moment.', explanation: '', remediation: '' };
         }
-        throw new Error('An unexpected AI error occurred during remediation generation.');
+        return { error: 'An unexpected AI error occurred during remediation generation.', explanation: '', remediation: '' };
     }
   }
 );
