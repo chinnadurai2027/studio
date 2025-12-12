@@ -67,8 +67,8 @@ const generatePredictiveAnalysisFlow = ai.defineFlow(
         return output!;
     } catch (error) {
         console.error("AI Predictive Analysis failed:", error);
-        if (error instanceof Error && error.message.includes('503')) {
-            throw new Error('The AI model is currently overloaded. Please try again in a moment.');
+        if (error instanceof Error && (error.message.includes('429') || error.message.includes('503'))) {
+            throw new Error('The AI model is currently overloaded due to rate limits. Please try again in a moment.');
         }
         throw new Error('An unexpected AI error occurred during predictive analysis.');
     }
