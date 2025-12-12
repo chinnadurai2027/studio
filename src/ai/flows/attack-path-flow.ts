@@ -28,6 +28,7 @@ const AttackStepSchema = z.object({
 const AttackPathOutputSchema = z.object({
   attackVector: z.string().describe("A summary of the most likely attack vector (e.g., 'Unauthenticated remote attacker over the network')."),
   attackChain: z.array(AttackStepSchema).describe("A plausible, step-by-step chain of events an attacker might follow to exploit this vulnerability and achieve a goal."),
+  error: z.string().optional(),
 });
 export type AttackPathOutput = z.infer<typeof AttackPathOutputSchema>;
 
@@ -74,9 +75,9 @@ const generateAttackPathFlow = ai.defineFlow(
     } catch (error) {
         console.error("AI Attack Path generation failed:", error);
         if (error instanceof Error && (error.message.includes('429') || error.message.includes('503'))) {
-            throw new Error('The AI model is currently overloaded. Please try again in a moment.');
+            return { error: 'The AI model is currently overloaded. Please try again in a moment.', attackVector: '', attackChain: [] };
         }
-        throw new Error('An unexpected AI error occurred during attack path simulation.');
+        return { error: 'An unexpected AI error occurred during attack path simulation.', attackVector: '', attackChain: [] };
     }
   }
 );
