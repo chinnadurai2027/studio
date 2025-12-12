@@ -27,6 +27,7 @@ const RelatedEntitySchema = z.object({
 const ThreatBriefingOutputSchema = z.object({
   summary: z.string().describe("A high-level summary of the threat landscape surrounding this CVE, including its overall impact and exploitation status."),
   relatedEntities: z.array(RelatedEntitySchema).describe("A list of correlated threat intelligence entities."),
+  error: z.string().optional(),
 });
 export type ThreatBriefingOutput = z.infer<typeof ThreatBriefingOutputSchema>;
 
@@ -70,9 +71,9 @@ const generateThreatBriefingFlow = ai.defineFlow(
     } catch (error) {
         console.error("AI Threat Briefing generation failed:", error);
         if (error instanceof Error && (error.message.includes('429') || error.message.includes('503'))) {
-            throw new Error('The AI model is currently overloaded. Please try again in a moment.');
+            return { error: 'The AI model is currently overloaded. Please try again in a moment.', summary: '', relatedEntities: [] };
         }
-        throw new Error('An unexpected AI error occurred during threat briefing generation.');
+        return { error: 'An unexpected AI error occurred during threat briefing generation.', summary: '', relatedEntities: [] };
     }
   }
 );
