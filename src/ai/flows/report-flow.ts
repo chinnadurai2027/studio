@@ -55,7 +55,7 @@ async function getCvesForDateRange(startDate: string, endDate: string): Promise<
 
 const reportPrompt = ai.definePrompt({
   name: 'generateReportPrompt',
-  model: googleAI.model('gemini-1.5-flash-latest'),
+  model: googleAI.model('gemini-2.5-flash'),
   input: { schema: z.object({ cveData: z.string(), startDate: z.string(), endDate: z.string() }) },
   output: { schema: GenerateReportOutputSchema },
   prompt: `

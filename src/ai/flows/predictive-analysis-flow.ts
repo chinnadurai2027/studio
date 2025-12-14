@@ -36,7 +36,7 @@ export type PredictiveAnalysisOutput = z.infer<typeof PredictiveAnalysisOutputSc
 
 const predictiveAnalysisPrompt = ai.definePrompt({
   name: 'predictiveAnalysisPrompt',
-  model: googleAI.model('gemini-1.5-flash-latest'),
+  model: googleAI.model('gemini-2.5-flash'),
   input: { schema: z.object({ analysisData: z.string() }) },
   output: { schema: PredictiveAnalysisOutputSchema },
   prompt: `

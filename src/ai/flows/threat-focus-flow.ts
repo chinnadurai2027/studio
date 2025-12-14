@@ -67,7 +67,7 @@ async function findRelevantCves(technologies: string[]): Promise<CVE[] | {error:
 
 const threatFocusPrompt = ai.definePrompt({
   name: 'threatFocusPrompt',
-  model: googleAI.model('gemini-1.5-flash-latest'),
+  model: googleAI.model('gemini-2.5-flash'),
   input: { schema: z.object({ techStack: z.string(), cveData: z.string() }) },
   output: { schema: ThreatFocusOutputSchema },
   prompt: `
