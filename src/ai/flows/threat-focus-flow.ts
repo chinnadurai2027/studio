@@ -95,29 +95,29 @@ const generateThreatFocusFlow = ai.defineFlow(
     outputSchema: ThreatFocusOutputSchema,
   },
   async (input) => {
-    const relevantCvesResult = await findRelevantCves(input.technologies);
-
-    if ('error' in relevantCvesResult) {
-        return { error: relevantCvesResult.error, analysisSummary: '', prioritizedCves: [] };
-    }
-    const relevantCves = relevantCvesResult;
-
-    if (relevantCves.length === 0) {
-      return {
-        analysisSummary: "No specific, high-priority threats were identified for your technology stack based on recent NVD data. It's recommended to continue monitoring and practicing good security hygiene.",
-        prioritizedCves: [],
-      };
-    }
-
-    const cveDataString = JSON.stringify(relevantCves.map(cve => ({
-        id: cve.id,
-        severity: cve.severity,
-        cvssScore: cve.cvssScore,
-        description: cve.description,
-        affectedProducts: cve.affectedProducts,
-    })), null, 2);
-
     try {
+        const relevantCvesResult = await findRelevantCves(input.technologies);
+
+        if ('error' in relevantCvesResult) {
+            return { error: relevantCvesResult.error, analysisSummary: '', prioritizedCves: [] };
+        }
+        const relevantCves = relevantCvesResult;
+
+        if (relevantCves.length === 0) {
+          return {
+            analysisSummary: "No specific, high-priority threats were identified for your technology stack based on recent NVD data. It's recommended to continue monitoring and practicing good security hygiene.",
+            prioritizedCves: [],
+          };
+        }
+
+        const cveDataString = JSON.stringify(relevantCves.map(cve => ({
+            id: cve.id,
+            severity: cve.severity,
+            cvssScore: cve.cvssScore,
+            description: cve.description,
+            affectedProducts: cve.affectedProducts,
+        })), null, 2);
+
         const { output } = await threatFocusPrompt({
             techStack: input.technologies.join(', '),
             cveData: cveDataString,

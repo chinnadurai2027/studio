@@ -107,21 +107,17 @@ const generateCweAnalysisFlow = ai.defineFlow(
             affectedProducts: cve.affectedProducts,
         })), null, 2);
 
-        try {
-            const { output } = await cweAnalysisPrompt({
-              cweId,
-              cveData: cveDataString,
-            });
-            
-            return output!;
-        } catch (error) {
-            console.error("AI Root Cause Analysis failed:", error);
-            const errorMessage = error instanceof Error ? error.message : String(error);
-            return { error: `An unexpected AI error occurred during root cause analysis: ${errorMessage}`, fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
-        }
+        const { output } = await cweAnalysisPrompt({
+          cweId,
+          cveData: cveDataString,
+        });
+        
+        return output!;
+        
     } catch (error) {
+        console.error("AI Root Cause Analysis failed:", error);
         const errorMessage = error instanceof Error ? error.message : String(error);
-        return { error: `An unexpected error occurred while fetching data for CWE analysis: ${errorMessage}`, fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
+        return { error: `An unexpected AI error occurred during root cause analysis: ${errorMessage}`, fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
     }
   }
 );

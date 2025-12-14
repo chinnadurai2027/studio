@@ -78,31 +78,31 @@ const generateReportFlow = ai.defineFlow(
     outputSchema: GenerateReportOutputSchema,
   },
   async (input) => {
-    const cvesResult = await getCvesForDateRange(input.startDate, input.endDate);
-
-    if ('error' in cvesResult) {
-        return { error: cvesResult.error, executiveSummary: '', keyFindings: [] };
-    }
-    const cves = cvesResult;
-
-    if (cves.length === 0) {
-      return {
-          executiveSummary: "No new vulnerabilities were reported in the selected date range.",
-          keyFindings: ["No key findings to report for this period."],
-      };
-    }
-    
-    // Convert CVE data to a string for the prompt
-    const cveDataString = JSON.stringify(cves.map(cve => ({
-        id: cve.id,
-        severity: cve.severity,
-        cvssScore: cve.cvssScore,
-        description: cve.description,
-        cwe: cve.cweId,
-        product: cve.affectedProducts[0] || 'N/A',
-    })), null, 2);
-
     try {
+        const cvesResult = await getCvesForDateRange(input.startDate, input.endDate);
+
+        if ('error' in cvesResult) {
+            return { error: cvesResult.error, executiveSummary: '', keyFindings: [] };
+        }
+        const cves = cvesResult;
+
+        if (cves.length === 0) {
+          return {
+              executiveSummary: "No new vulnerabilities were reported in the selected date range.",
+              keyFindings: ["No key findings to report for this period."],
+          };
+        }
+        
+        // Convert CVE data to a string for the prompt
+        const cveDataString = JSON.stringify(cves.map(cve => ({
+            id: cve.id,
+            severity: cve.severity,
+            cvssScore: cve.cvssScore,
+            description: cve.description,
+            cwe: cve.cweId,
+            product: cve.affectedProducts[0] || 'N/A',
+        })), null, 2);
+
         const { output } = await reportPrompt({
             cveData: cveDataString,
             startDate: format(parseISO(input.startDate), "MMMM do, yyyy"),

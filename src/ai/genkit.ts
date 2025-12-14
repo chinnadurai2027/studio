@@ -8,10 +8,4 @@ export const ai = genkit({
     apiKey: process.env.GEMINI_API_KEY,
     apiVersion: 'v1beta',
   })],
-  models: [
-    {
-        name: 'gemini-pro',
-        path: 'gemini-pro'
-    }
-  ]
 });
