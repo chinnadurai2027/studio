@@ -42,7 +42,7 @@ export type CweAnalysisOutput = z.infer<typeof CweAnalysisOutputSchema>;
 
 const cweAnalysisPrompt = ai.definePrompt({
   name: 'cweAnalysisPrompt',
-  model: 'gemini-pro',
+  model: 'gemini-1.0-pro',
   input: { schema: z.object({ cweId: z.string(), cveData: z.string() }) },
   output: { schema: CweAnalysisOutputSchema },
   prompt: `

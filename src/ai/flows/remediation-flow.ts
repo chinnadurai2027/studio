@@ -34,7 +34,7 @@ export type RemediationOutput = z.infer<typeof RemediationOutputSchema>;
 
 const remediationPrompt = ai.definePrompt({
   name: 'remediationPrompt',
-  model: 'gemini-pro',
+  model: 'gemini-1.0-pro',
   input: { schema: RemediationInputSchema },
   output: { schema: RemediationOutputSchema },
   prompt: `
