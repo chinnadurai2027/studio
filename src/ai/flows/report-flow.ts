@@ -34,7 +34,7 @@ async function getCvesForDateRange(startDate: string, endDate: string): Promise<
     
     const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
     if (!response.ok) {
-        throw new Error('Failed to fetch data from NVD API.');
+        throw new Error(`Failed to fetch data from NVD API. Status: ${response.status}`);
     }
     const data = await response.json();
     return (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];

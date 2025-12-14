@@ -26,7 +26,7 @@ async function getProducts(): Promise<{ products: ProductVulnerability[], error:
     }); 
 
     if (!res.ok) {
-      throw new Error('Failed to fetch vulnerabilities from NVD API.');
+      throw new Error(`Failed to fetch vulnerabilities from NVD API. Status: ${res.status}`);
     }
     const data = await res.json();
     const nvdCves = data.vulnerabilities || [];

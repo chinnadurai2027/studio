@@ -80,7 +80,7 @@ export async function generatePredictiveAnalysis(): Promise<PredictiveAnalysisOu
   const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
   const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
   if (!response.ok) {
-      throw new Error('Failed to fetch historical data from NVD for analysis.');
+      throw new Error(`Failed to fetch historical data from NVD for analysis. Status: ${response.status}`);
   }
 
   const data = await response.json();

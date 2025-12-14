@@ -42,7 +42,7 @@ async function findRelevantCves(technologies: string[]): Promise<CVE[]> {
     
     const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
     if (!response.ok) {
-        throw new Error('Failed to fetch data from NVD API.');
+        throw new Error(`Failed to fetch data from NVD API. Status: ${response.status}`);
     }
     const data = await response.json();
     const allCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];

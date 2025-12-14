@@ -112,7 +112,7 @@ export async function fetchCves(params: URLSearchParams): Promise<{ cves: CVE[],
     const [nvdResponse, cisaKevSet] = await Promise.all([
         fetch(nvdApiUrl.toString(), { 
             headers: { 'apiKey': API_KEY },
-            cache: 'no-store' // Disable caching for this large data fetch
+            cache: 'no-store' 
         }),
         getCisaKevCatalog()
     ]);
@@ -120,7 +120,7 @@ export async function fetchCves(params: URLSearchParams): Promise<{ cves: CVE[],
     if (!nvdResponse.ok) {
         const errorBody = await nvdResponse.text();
         console.error("[NVD_API_ERROR]", nvdResponse.status, errorBody);
-        throw new Error('Failed to fetch data from NVD API.');
+        throw new Error(`Failed to fetch data from NVD API. Status: ${nvdResponse.status}`);
     }
     
     const data = await nvdResponse.json();

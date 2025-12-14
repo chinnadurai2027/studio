@@ -20,12 +20,12 @@ async function getCveData(): Promise<{ summaries: CweSummary[], error: string | 
         
         if (!response.ok) {
             const errorText = await response.text();
-            console.error("Failed to fetch weaknesses from the NVD API.", errorText);
-            throw new Error("Failed to fetch weaknesses from the NVD API. The service may be unavailable or the API key could be invalid.");
+            console.error("Failed to fetch weaknesses from the NVD API.", response.status, errorText);
+            throw new Error(`Failed to fetch weaknesses from NVD API. Status: ${response.status}`);
         }
         
         const data = await response.json();
-        const cves: CVE[] = (data.cves || []).map((v: any) => v.cve);
+        const cves: CVE[] = (data.vulnerabilities || []).map((v: any) => v.cve);
 
         const cweMap: { [key: string]: { cves: CVE[] } } = {};
 
