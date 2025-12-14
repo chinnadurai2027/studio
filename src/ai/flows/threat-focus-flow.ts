@@ -122,7 +122,12 @@ const generateThreatFocusFlow = ai.defineFlow(
             techStack: input.technologies.join(', '),
             cveData: cveDataString,
         });
-        return output!;
+        
+        if (!output) {
+            throw new Error("AI did not return a valid output.");
+        }
+        return output;
+
     } catch (error) {
         console.error("AI Threat Focus generation failed:", error);
         const errorMessage = error instanceof Error ? error.message : String(error);

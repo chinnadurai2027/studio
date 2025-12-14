@@ -139,9 +139,12 @@ const analyzeDependenciesFlow = ai.defineFlow(
 
       const { output } = await supplyChainPrompt({ vulnerableDependencies: vulnerableDepsString });
       
-      output!.vulnerableDependencies = vulnerableDeps;
+      if (!output) {
+        throw new Error("AI did not return a valid output.");
+      }
+      output.vulnerableDependencies = vulnerableDeps;
 
-      return output!;
+      return output;
 
     } catch (error) {
       if (error instanceof SyntaxError) {

@@ -112,7 +112,10 @@ const generateCweAnalysisFlow = ai.defineFlow(
           cveData: cveDataString,
         });
         
-        return output!;
+        if (!output) {
+            throw new Error("AI did not return a valid output.");
+        }
+        return output;
         
     } catch (error) {
         console.error("AI Root Cause Analysis failed:", error);

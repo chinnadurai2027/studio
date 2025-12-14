@@ -109,7 +109,11 @@ const generateReportFlow = ai.defineFlow(
             endDate: format(parseISO(input.endDate), "MMMM do, yyyy"),
         });
         
-        return output!;
+        if (!output) {
+            throw new Error("AI did not return a valid output.");
+        }
+        return output;
+
     } catch (error) {
         console.error("AI Report generation failed:", error);
         const errorMessage = error instanceof Error ? error.message : String(error);

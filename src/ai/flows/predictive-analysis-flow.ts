@@ -67,7 +67,10 @@ const generatePredictiveAnalysisFlow = ai.defineFlow(
         const { output } = await predictiveAnalysisPrompt({
             analysisData: analysisData,
         });
-        return output!;
+        if (!output) {
+            throw new Error("AI did not return a valid output.");
+        }
+        return output;
     } catch (error) {
         console.error("AI Predictive Analysis failed:", error);
         const errorMessage = error instanceof Error ? error.message : String(error);

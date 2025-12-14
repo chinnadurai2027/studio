@@ -66,7 +66,10 @@ const generateAttackPathFlow = ai.defineFlow(
   async (input) => {
     try {
         const { output } = await attackPathPrompt(input);
-        return output!;
+        if (!output) {
+            throw new Error("AI did not return a valid output.");
+        }
+        return output;
     } catch (error) {
         console.error("AI Attack Path generation failed:", error);
         const errorMessage = error instanceof Error ? error.message : String(error);
