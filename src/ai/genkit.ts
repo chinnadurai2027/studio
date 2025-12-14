@@ -5,7 +5,13 @@ import "dotenv/config";
 
 export const ai = genkit({
   plugins: [googleAI({
-    apiKey: process.env.GEMINI_API_KEY
+    apiKey: process.env.GEMINI_API_KEY,
+    apiVersion: 'v1beta',
   })],
-  model: 'googleai/gemini-1.5-flash-latest',
+  models: [
+    {
+        name: 'gemini-pro',
+        path: 'gemini-pro'
+    }
+  ]
 });
