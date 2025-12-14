@@ -34,7 +34,7 @@ export type ThreatBriefingOutput = z.infer<typeof ThreatBriefingOutputSchema>;
 
 const threatBriefingPrompt = ai.definePrompt({
   name: 'threatBriefingPrompt',
-  model: 'gemini-pro',
+  model: 'googleai/gemini-pro',
   input: { schema: ThreatBriefingInputSchema },
   output: { schema: ThreatBriefingOutputSchema },
   prompt: `

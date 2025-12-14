@@ -87,7 +87,7 @@ async function findVulnerabilitiesForDependencies(dependencies: { [key: string]:
 
 const supplyChainPrompt = ai.definePrompt({
   name: 'supplyChainPrompt',
-  model: 'gemini-pro',
+  model: 'googleai/gemini-pro',
   input: { schema: z.object({ vulnerableDependencies: z.string() }) },
   output: { schema: SupplyChainOutputSchema },
   prompt: `

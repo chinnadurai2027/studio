@@ -34,7 +34,7 @@ export type AttackPathOutput = z.infer<typeof AttackPathOutputSchema>;
 
 const attackPathPrompt = ai.definePrompt({
   name: 'attackPathPrompt',
-  model: 'gemini-pro',
+  model: 'googleai/gemini-pro',
   input: { schema: AttackPathInputSchema },
   output: { schema: AttackPathOutputSchema },
   prompt: `
