@@ -47,42 +47,42 @@ async function findVulnerabilitiesForDependencies(dependencies: { [key: string]:
   const dependencyNames = Object.keys(dependencies);
   if (dependencyNames.length === 0) return [];
   
-  // The NVD API doesn't support bulk lookup by product name.
-  // We fetch a large number of recent CVEs and filter locally. This is a workaround.
-  const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
-  const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
-  if (!response.ok) {
-    return {error: `Failed to fetch CVE data from NVD API. Status: ${response.status}`};
-  }
+  try {
+    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
+    const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
+    if (!response.ok) {
+      return {error: `Failed to fetch CVE data from NVD API. Status: ${response.status}`};
+    }
 
-  const data = await response.json();
-  const allCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
+    const data = await response.json();
+    const allCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
 
-  const vulnerableDeps: VulnerableDependencySchema[] = [];
-  const lowerCaseDepNames = dependencyNames.map(d => d.toLowerCase());
+    const vulnerableDeps: VulnerableDependencySchema[] = [];
+    const lowerCaseDepNames = dependencyNames.map(d => d.toLowerCase());
 
-  for (const cve of allCves) {
-    for (const affectedProduct of cve.affectedProducts) {
-      const lowerAffectedProduct = affectedProduct.toLowerCase();
-      // Check if any of the user's dependencies are mentioned in the affected products
-      const matchedDepIndex = lowerCaseDepNames.findIndex(depName => lowerAffectedProduct.includes(depName));
-      if (matchedDepIndex !== -1) {
-        const originalDepName = dependencyNames[matchedDepIndex];
-        // Avoid adding duplicates for the same package
-        if (!vulnerableDeps.some(v => v.packageName === originalDepName)) {
-          vulnerableDeps.push({
-            packageName: originalDepName,
-            version: dependencies[originalDepName],
-            cveId: cve.id,
-            severity: cve.severity,
-            summary: cve.description.substring(0, 150) + '...',
-          });
+    for (const cve of allCves) {
+      for (const affectedProduct of cve.affectedProducts) {
+        const lowerAffectedProduct = affectedProduct.toLowerCase();
+        const matchedDepIndex = lowerCaseDepNames.findIndex(depName => lowerAffectedProduct.includes(depName));
+        if (matchedDepIndex !== -1) {
+          const originalDepName = dependencyNames[matchedDepIndex];
+          if (!vulnerableDeps.some(v => v.packageName === originalDepName)) {
+            vulnerableDeps.push({
+              packageName: originalDepName,
+              version: dependencies[originalDepName],
+              cveId: cve.id,
+              severity: cve.severity,
+              summary: cve.description.substring(0, 150) + '...',
+            });
+          }
         }
       }
     }
+    return vulnerableDeps;
+  } catch(error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    return { error: `An unexpected error occurred while fetching vulnerabilities: ${errorMessage}` };
   }
-
-  return vulnerableDeps;
 }
 
 const supplyChainPrompt = ai.definePrompt({
@@ -138,7 +138,6 @@ const analyzeDependenciesFlow = ai.defineFlow(
 
       const { output } = await supplyChainPrompt({ vulnerableDependencies: vulnerableDepsString });
       
-      // Ensure the output contains the raw data we found
       output!.vulnerableDependencies = vulnerableDeps;
 
       return output!;

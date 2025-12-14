@@ -20,6 +20,8 @@ export async function GET(
     const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
 
     if (!response.ok) {
+      const errorBody = await response.text();
+      console.error(`[NVD_API_CVE_ID_ERROR] Status: ${response.status}`, errorBody);
       return new NextResponse(`CVE not found or API error: ${response.statusText}`, { status: response.status });
     }
 

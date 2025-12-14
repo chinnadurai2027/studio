@@ -41,24 +41,27 @@ async function findRelevantCves(technologies: string[]): Promise<CVE[] | {error:
     }
     if (technologies.length === 0) return [];
 
-    // NVD API doesn't allow searching by product directly.
-    // We will fetch recent CVEs and filter them.
-    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1000`;
-    
-    const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
-    if (!response.ok) {
-        return { error: `Failed to fetch data from NVD API. Status: ${response.status}` };
+    try {
+        const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1000`;
+        
+        const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
+        if (!response.ok) {
+            return { error: `Failed to fetch data from NVD API. Status: ${response.status}` };
+        }
+        const data = await response.json();
+        const allCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
+
+        const lowerCaseTech = technologies.map(t => t.toLowerCase());
+
+        return allCves.filter(cve => 
+            cve.affectedProducts.some(p => 
+                lowerCaseTech.some(tech => p.toLowerCase().includes(tech))
+            )
+        );
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        return { error: `An unexpected error occurred while fetching CVEs: ${errorMessage}`};
     }
-    const data = await response.json();
-    const allCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
-
-    const lowerCaseTech = technologies.map(t => t.toLowerCase());
-
-    return allCves.filter(cve => 
-        cve.affectedProducts.some(p => 
-            lowerCaseTech.some(tech => p.toLowerCase().includes(tech))
-        )
-    );
 }
 
 const threatFocusPrompt = ai.definePrompt({
@@ -122,10 +125,7 @@ const generateThreatFocusFlow = ai.defineFlow(
     } catch (error) {
         console.error("AI Threat Focus generation failed:", error);
         const errorMessage = error instanceof Error ? error.message : String(error);
-        if (errorMessage.includes('429') || errorMessage.includes('503')) {
-            return { error: 'The AI model is currently overloaded. Please try again later.', analysisSummary: '', prioritizedCves: [] };
-        }
-        return { error: `An unexpected AI error occurred: ${errorMessage}`, analysisSummary: '', prioritizedCves: [] };
+        return { error: `An unexpected AI error occurred during threat focus generation: ${errorMessage}`, analysisSummary: '', prioritizedCves: [] };
     }
   }
 );

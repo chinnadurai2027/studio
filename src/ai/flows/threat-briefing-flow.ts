@@ -70,10 +70,8 @@ const generateThreatBriefingFlow = ai.defineFlow(
         return output!;
     } catch (error) {
         console.error("AI Threat Briefing generation failed:", error);
-        if (error instanceof Error && (error.message.includes('429') || error.message.includes('503'))) {
-            return { error: 'The AI model is currently overloaded. Please try again in a moment.', summary: '', relatedEntities: [] };
-        }
-        return { error: 'An unexpected AI error occurred during threat briefing generation.', summary: '', relatedEntities: [] };
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        return { error: `An unexpected AI error occurred during threat briefing generation: ${errorMessage}`, summary: '', relatedEntities: [] };
     }
   }
 );

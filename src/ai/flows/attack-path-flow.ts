@@ -69,10 +69,7 @@ const generateAttackPathFlow = ai.defineFlow(
     } catch (error) {
         console.error("AI Attack Path generation failed:", error);
         const errorMessage = error instanceof Error ? error.message : String(error);
-        if (errorMessage.includes('429') || errorMessage.includes('503') || errorMessage.toLowerCase().includes('overloaded')) {
-            return { error: 'The AI model is currently overloaded. Please try again in a moment.', attackVector: '', attackChain: [] };
-        }
-        return { error: `An unexpected AI error occurred: ${errorMessage}`, attackVector: '', attackChain: [] };
+        return { error: `An unexpected AI error occurred during attack path simulation: ${errorMessage}`, attackVector: '', attackChain: [] };
     }
   }
 );

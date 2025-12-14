@@ -35,16 +35,21 @@ async function getCvesForDateRange(startDate: string, endDate: string): Promise<
         return { error: 'NVD API key is not configured.' };
     }
     
-    const pubStartDate = new Date(startDate + 'T00:00:00.000Z').toISOString();
-    const pubEndDate = new Date(endDate + 'T23:59:59.999Z').toISOString();
-    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}&resultsPerPage=2000`;
-    
-    const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
-    if (!response.ok) {
-        return { error: `Failed to fetch data from NVD API. Status: ${response.status}` };
+    try {
+        const pubStartDate = new Date(startDate + 'T00:00:00.000Z').toISOString();
+        const pubEndDate = new Date(endDate + 'T23:59:59.999Z').toISOString();
+        const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}&resultsPerPage=2000`;
+        
+        const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
+        if (!response.ok) {
+            return { error: `Failed to fetch data from NVD API. Status: ${response.status}` };
+        }
+        const data = await response.json();
+        return (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        return { error: `An unexpected error occurred while fetching CVE data: ${errorMessage}` };
     }
-    const data = await response.json();
-    return (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
 }
 
 const reportPrompt = ai.definePrompt({
@@ -107,10 +112,7 @@ const generateReportFlow = ai.defineFlow(
     } catch (error) {
         console.error("AI Report generation failed:", error);
         const errorMessage = error instanceof Error ? error.message : String(error);
-        if (errorMessage.includes('429') || errorMessage.includes('503')) {
-            return { error: 'The AI model is currently overloaded. Please try again later.', executiveSummary: '', keyFindings: [] };
-        }
-        return { error: `An unexpected AI error occurred: ${errorMessage}`, executiveSummary: '', keyFindings: [] };
+        return { error: `An unexpected AI error occurred during report generation: ${errorMessage}`, executiveSummary: '', keyFindings: [] };
     }
   }
 );

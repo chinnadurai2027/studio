@@ -69,10 +69,8 @@ const generatePredictiveAnalysisFlow = ai.defineFlow(
         return output!;
     } catch (error) {
         console.error("AI Predictive Analysis failed:", error);
-        if (error instanceof Error && (error.message.includes('429') || error.message.includes('503'))) {
-            return { error: 'The AI model is currently overloaded. Please try again in a moment.', overallOutlook: '', emergingThreats: [], cweHotspots: [] };
-        }
-        return { error: 'An unexpected AI error occurred during predictive analysis.', overallOutlook: '', emergingThreats: [], cweHotspots: [] };
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        return { error: `An unexpected AI error occurred during predictive analysis: ${errorMessage}`, overallOutlook: '', emergingThreats: [], cweHotspots: [] };
     }
   }
 );
@@ -83,47 +81,51 @@ export async function generatePredictiveAnalysis(): Promise<PredictiveAnalysisOu
       return { error: 'NVD API key is not configured.', overallOutlook: '', emergingThreats: [], cweHotspots: [] };
   }
   
-  // Fetch a larger dataset for more meaningful trend analysis
-  const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
-  const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
-  if (!response.ok) {
-      return { error: `Failed to fetch historical data from NVD. Status: ${response.status}`, overallOutlook: '', emergingThreats: [], cweHotspots: [] };
-  }
-
-  const data = await response.json();
-  const historicalCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
-
-  if (historicalCves.length < 50) { // Require a reasonable amount of data for analysis
-    return {
-      overallOutlook: "Insufficient data for a reliable predictive analysis. The NVD API returned too few recent results for a meaningful forecast.",
-      emergingThreats: [],
-      cweHotspots: [],
+  try {
+    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
+    const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
+    if (!response.ok) {
+        return { error: `Failed to fetch historical data from NVD. Status: ${response.status}`, overallOutlook: '', emergingThreats: [], cweHotspots: [] };
     }
-  }
 
-  // Pre-process the data to create a summary instead of sending the raw data.
-  const productCounts: Record<string, number> = {};
-  const cweCounts: Record<string, number> = {};
+    const data = await response.json();
+    const historicalCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
 
-  for (const cve of historicalCves) {
-      if (cve.cweId && cve.cweId !== 'N/A') {
-          cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
+    if (historicalCves.length < 50) { // Require a reasonable amount of data for analysis
+      return {
+        overallOutlook: "Insufficient data for a reliable predictive analysis. The NVD API returned too few recent results for a meaningful forecast.",
+        emergingThreats: [],
+        cweHotspots: [],
       }
-      for (const product of cve.affectedProducts) {
-          if (product !== 'N/A') {
-            productCounts[product] = (productCounts[product] || 0) + 1;
-          }
-      }
+    }
+
+    // Pre-process the data to create a summary instead of sending the raw data.
+    const productCounts: Record<string, number> = {};
+    const cweCounts: Record<string, number> = {};
+
+    for (const cve of historicalCves) {
+        if (cve.cweId && cve.cweId !== 'N/A') {
+            cweCounts[cve.cweId] = (cweCounts[cve.cweId] || 0) + 1;
+        }
+        for (const product of cve.affectedProducts) {
+            if (product !== 'N/A') {
+              productCounts[product] = (productCounts[product] || 0) + 1;
+            }
+        }
+    }
+    
+    const analysisData = {
+      totalCves: historicalCves.length,
+      productVulnerabilityCounts: productCounts,
+      cweCounts: cweCounts,
+    };
+
+    const analysisDataString = JSON.stringify(analysisData, null, 2);
+
+
+    return generatePredictiveAnalysisFlow({analysisData: analysisDataString});
+  } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      return { error: `Failed to fetch or process data for predictive analysis: ${errorMessage}`, overallOutlook: '', emergingThreats: [], cweHotspots: [] };
   }
-  
-  const analysisData = {
-    totalCves: historicalCves.length,
-    productVulnerabilityCounts: productCounts,
-    cweCounts: cweCounts,
-  };
-
-  const analysisDataString = JSON.stringify(analysisData, null, 2);
-
-
-  return generatePredictiveAnalysisFlow({analysisData: analysisDataString});
 }

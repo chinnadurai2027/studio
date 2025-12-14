@@ -75,52 +75,52 @@ const generateCweAnalysisFlow = ai.defineFlow(
         return { error: 'NVD API key is not configured.', fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
     }
     
-    // NVD API doesn't support filtering by CWE directly in a single call.
-    // Fetch a broad set of recent vulnerabilities and then filter.
-    const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
-    const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY }});
-    if (!response.ok) {
-        return { error: `Failed to fetch CVE data from NVD. Status: ${response.status}`, fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
-    }
-
-    const data = await response.json();
-    const allCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
-    const relevantCves = allCves.filter(cve => cve.cweId === cweId);
-
-    if (relevantCves.length === 0) {
-        return {
-            fundamentalCause: `No recent CVEs (from the last 2000 entries in NVD) were found for the weakness ${cweId}. This could mean it's a rare weakness, or it has not been seen in recently published vulnerabilities.`,
-            commonPatterns: [],
-            susceptibleProducts: [],
-            strategicRecommendation: "No specific recommendation can be generated without recent data. General advice is to keep all systems patched and follow secure coding practices.",
-        };
-    }
-    
-    // To prevent model overload, limit the analysis to the 50 most recent relevant CVEs.
-    const limitedCves = relevantCves.slice(0, 50);
-
-    const cveDataString = JSON.stringify(limitedCves.map(cve => ({
-        id: cve.id,
-        severity: cve.severity,
-        cvssScore: cve.cvssScore,
-        description: cve.description,
-        affectedProducts: cve.affectedProducts,
-    })), null, 2);
-
     try {
-        const { output } = await cweAnalysisPrompt({
-          cweId,
-          cveData: cveDataString,
-        });
-        
-        return output!;
-    } catch (error) {
-        console.error("AI Root Cause Analysis failed:", error);
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        if (errorMessage.includes('429') || errorMessage.includes('503')) {
-            return { error: 'The AI model is currently overloaded. Please try again later.', fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
+        const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
+        const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY }});
+        if (!response.ok) {
+            return { error: `Failed to fetch CVE data from NVD. Status: ${response.status}`, fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
         }
-        return { error: `An unexpected AI error occurred: ${errorMessage}`, fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
+
+        const data = await response.json();
+        const allCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
+        const relevantCves = allCves.filter(cve => cve.cweId === cweId);
+
+        if (relevantCves.length === 0) {
+            return {
+                fundamentalCause: `No recent CVEs (from the last 2000 entries in NVD) were found for the weakness ${cweId}. This could mean it's a rare weakness, or it has not been seen in recently published vulnerabilities.`,
+                commonPatterns: [],
+                susceptibleProducts: [],
+                strategicRecommendation: "No specific recommendation can be generated without recent data. General advice is to keep all systems patched and follow secure coding practices.",
+            };
+        }
+        
+        // To prevent model overload, limit the analysis to the 50 most recent relevant CVEs.
+        const limitedCves = relevantCves.slice(0, 50);
+
+        const cveDataString = JSON.stringify(limitedCves.map(cve => ({
+            id: cve.id,
+            severity: cve.severity,
+            cvssScore: cve.cvssScore,
+            description: cve.description,
+            affectedProducts: cve.affectedProducts,
+        })), null, 2);
+
+        try {
+            const { output } = await cweAnalysisPrompt({
+              cweId,
+              cveData: cveDataString,
+            });
+            
+            return output!;
+        } catch (error) {
+            console.error("AI Root Cause Analysis failed:", error);
+            const errorMessage = error instanceof Error ? error.message : String(error);
+            return { error: `An unexpected AI error occurred during root cause analysis: ${errorMessage}`, fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
+        }
+    } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        return { error: `An unexpected error occurred while fetching data for CWE analysis: ${errorMessage}`, fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
     }
   }
 );

@@ -4,6 +4,7 @@ import type { CVE } from '@/types/cve';
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { WeaknessesClientPage, CweSummary } from '@/components/weaknesses/client-page';
+import { transformNvdToCve } from '@/lib/utils';
 import "dotenv/config";
 
 
@@ -26,12 +27,12 @@ async function getCveData(): Promise<{ summaries: CweSummary[], error: string | 
         }
         
         const data = await response.json();
-        const cves: CVE[] = (data.vulnerabilities || []).map((v: any) => v.cve);
+        const cves: CVE[] = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean);
 
         const cweMap: { [key: string]: { cves: CVE[] } } = {};
 
         cves.forEach(cve => {
-            const cweId = cve.weaknesses?.[0]?.description.find(d => d.lang === 'en')?.value;
+            const cweId = cve.cweId;
             if (!cweId || cweId === 'N/A') return;
             
             if (!cweMap[cweId]) {
@@ -43,9 +44,9 @@ async function getCveData(): Promise<{ summaries: CweSummary[], error: string | 
         const summaries = Object.entries(cweMap)
             .map(([id, data]) => {
                 const count = data.cves.length;
-                const criticalCount = data.cves.filter(c => c.metrics?.cvssMetricV31?.[0]?.cvssData.baseSeverity === 'CRITICAL').length;
-                const highCount = data.cves.filter(c => c.metrics?.cvssMetricV31?.[0]?.cvssData.baseSeverity === 'HIGH').length;
-                const totalCvss = data.cves.reduce((acc, c) => acc + (c.metrics?.cvssMetricV31?.[0]?.cvssData.baseScore || 0), 0);
+                const criticalCount = data.cves.filter(c => c.severity === 'CRITICAL').length;
+                const highCount = data.cves.filter(c => c.severity === 'HIGH').length;
+                const totalCvss = data.cves.reduce((acc, c) => acc + (c.cvssScore || 0), 0);
                 const avgCvss = count > 0 ? totalCvss / count : 0;
 
                 return { id, count, criticalCount, highCount, avgCvss };
