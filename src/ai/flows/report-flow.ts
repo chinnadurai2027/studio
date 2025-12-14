@@ -10,12 +10,12 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { format, parseISO } from 'date-fns';
 import { transformNvdToCve } from '@/lib/utils';
 import "dotenv/config";
+import { googleAI } from '@genkit-ai/googleai';
 
 const GenerateReportInputSchema = z.object({
   startDate: z.string().describe("The start date for the report in 'yyyy-MM-dd' format."),

@@ -10,11 +10,11 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
 import "dotenv/config";
+import { googleAI } from '@genkit-ai/googleai';
 
 const CweAnalysisInputSchema = z.object({
   cweId: z.string().describe("The Common Weakness Enumeration ID, e.g., 'CWE-89'."),

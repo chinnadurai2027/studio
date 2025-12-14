@@ -9,11 +9,11 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
 import "dotenv/config";
+import { googleAI } from '@genkit-ai/googleai';
 
 const EmergingThreatSchema = z.object({
   technology: z.string().describe("The specific technology, product category, or programming language predicted to be a threat vector."),

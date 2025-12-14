@@ -10,8 +10,8 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
+import { googleAI } from '@genkit-ai/googleai';
 
 const RemediationInputSchema = z.object({
   cveId: z.string().describe("The Common Vulnerability and Exposures (CVE) identifier, e.g., 'CVE-2024-1002'."),
