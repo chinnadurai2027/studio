@@ -10,6 +10,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
@@ -42,7 +43,7 @@ export type CweAnalysisOutput = z.infer<typeof CweAnalysisOutputSchema>;
 
 const cweAnalysisPrompt = ai.definePrompt({
   name: 'cweAnalysisPrompt',
-  model: 'gemini-1.0-pro',
+  model: googleAI('gemini-1.0-pro'),
   input: { schema: z.object({ cweId: z.string(), cveData: z.string() }) },
   output: { schema: CweAnalysisOutputSchema },
   prompt: `

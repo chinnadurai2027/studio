@@ -10,6 +10,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
@@ -66,7 +67,7 @@ async function findRelevantCves(technologies: string[]): Promise<CVE[] | {error:
 
 const threatFocusPrompt = ai.definePrompt({
   name: 'threatFocusPrompt',
-  model: 'gemini-1.0-pro',
+  model: googleAI('gemini-1.0-pro'),
   input: { schema: z.object({ techStack: z.string(), cveData: z.string() }) },
   output: { schema: ThreatFocusOutputSchema },
   prompt: `

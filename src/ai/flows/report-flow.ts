@@ -10,6 +10,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { format, parseISO } from 'date-fns';
@@ -54,7 +55,7 @@ async function getCvesForDateRange(startDate: string, endDate: string): Promise<
 
 const reportPrompt = ai.definePrompt({
   name: 'generateReportPrompt',
-  model: 'gemini-1.0-pro',
+  model: googleAI('gemini-1.0-pro'),
   input: { schema: z.object({ cveData: z.string(), startDate: z.string(), endDate: z.string() }) },
   output: { schema: GenerateReportOutputSchema },
   prompt: `

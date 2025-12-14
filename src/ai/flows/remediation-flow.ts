@@ -10,6 +10,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
 
 const RemediationInputSchema = z.object({
@@ -34,7 +35,7 @@ export type RemediationOutput = z.infer<typeof RemediationOutputSchema>;
 
 const remediationPrompt = ai.definePrompt({
   name: 'remediationPrompt',
-  model: 'gemini-1.0-pro',
+  model: googleAI('gemini-1.0-pro'),
   input: { schema: RemediationInputSchema },
   output: { schema: RemediationOutputSchema },
   prompt: `

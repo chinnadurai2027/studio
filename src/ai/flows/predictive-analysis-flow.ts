@@ -9,6 +9,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
@@ -35,7 +36,7 @@ export type PredictiveAnalysisOutput = z.infer<typeof PredictiveAnalysisOutputSc
 
 const predictiveAnalysisPrompt = ai.definePrompt({
   name: 'predictiveAnalysisPrompt',
-  model: 'gemini-1.0-pro',
+  model: googleAI('gemini-1.0-pro'),
   input: { schema: z.object({ analysisData: z.string() }) },
   output: { schema: PredictiveAnalysisOutputSchema },
   prompt: `
