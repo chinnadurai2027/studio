@@ -13,6 +13,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
+import "dotenv/config";
 
 const CweAnalysisInputSchema = z.object({
   cweId: z.string().describe("The Common Weakness Enumeration ID, e.g., 'CWE-89'."),
@@ -34,6 +35,7 @@ const CweAnalysisOutputSchema = z.object({
   commonPatterns: z.array(CommonPatternSchema).describe("A list of common patterns or trends observed across all CVEs with this CWE."),
   susceptibleProducts: z.array(SusceptibleProductSchema).describe("A list of products that frequently exhibit this type of vulnerability."),
   strategicRecommendation: z.string().describe("A high-level, strategic recommendation for an organization to mitigate this class of weakness."),
+  error: z.string().optional(),
 });
 export type CweAnalysisOutput = z.infer<typeof CweAnalysisOutputSchema>;
 
@@ -68,12 +70,17 @@ const generateCweAnalysisFlow = ai.defineFlow(
     outputSchema: CweAnalysisOutputSchema,
   },
   async ({ cweId }) => {
+    const NVD_API_KEY = process.env.NVD_API_KEY;
+    if (!NVD_API_KEY) {
+        return { error: 'NVD API key is not configured.', fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
+    }
+    
     // NVD API doesn't support filtering by CWE directly in a single call.
     // Fetch a broad set of recent vulnerabilities and then filter.
     const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
-    const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! }});
+    const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY }});
     if (!response.ok) {
-        throw new Error(`Failed to fetch CVE data from NVD for CWE analysis. Status: ${response.status}`);
+        return { error: `Failed to fetch CVE data from NVD. Status: ${response.status}`, fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
     }
 
     const data = await response.json();
@@ -81,8 +88,6 @@ const generateCweAnalysisFlow = ai.defineFlow(
     const relevantCves = allCves.filter(cve => cve.cweId === cweId);
 
     if (relevantCves.length === 0) {
-        // Instead of throwing an error, we return a "Not Found" like response
-        // that the frontend can gracefully handle.
         return {
             fundamentalCause: `No recent CVEs (from the last 2000 entries in NVD) were found for the weakness ${cweId}. This could mean it's a rare weakness, or it has not been seen in recently published vulnerabilities.`,
             commonPatterns: [],
@@ -111,11 +116,11 @@ const generateCweAnalysisFlow = ai.defineFlow(
         return output!;
     } catch (error) {
         console.error("AI Root Cause Analysis failed:", error);
-        // Provide a more user-friendly error message for transient issues like model overload.
-        if (error instanceof Error && error.message.includes('503')) {
-            throw new Error('The AI model is currently overloaded. Please try again in a moment.');
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        if (errorMessage.includes('429') || errorMessage.includes('503')) {
+            return { error: 'The AI model is currently overloaded. Please try again later.', fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
         }
-        throw new Error('An unexpected AI error occurred during root cause analysis.');
+        return { error: `An unexpected AI error occurred: ${errorMessage}`, fundamentalCause: '', commonPatterns: [], susceptibleProducts: [], strategicRecommendation: '' };
     }
   }
 );

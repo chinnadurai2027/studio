@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
 import { transformNvdToCve } from '@/lib/utils';
+import "dotenv/config";
 
 interface ProductVulnerability {
   name: string;
@@ -15,7 +16,7 @@ interface ProductVulnerability {
 async function getProducts(): Promise<{ products: ProductVulnerability[], error: string | null }> {
   try {
     const API_KEY = process.env.NVD_API_KEY;
-    if (!API_KEY || API_KEY === 'YOUR_API_KEY_HERE') {
+    if (!API_KEY) {
       throw new Error('The NVD_API_KEY is missing or invalid. Please add it to your .env file to use the app.');
     }
     

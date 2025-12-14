@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
+import "dotenv/config";
 
 
 export async function GET(
@@ -9,13 +10,14 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   const { id } = params;
-  if (!process.env.NVD_API_KEY) {
+  const NVD_API_KEY = process.env.NVD_API_KEY;
+  if (!NVD_API_KEY) {
     return new NextResponse('NVD API key is not configured.', { status: 500 });
   }
 
   try {
     const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${id}`;
-    const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY } });
+    const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
 
     if (!response.ok) {
       return new NextResponse(`CVE not found or API error: ${response.statusText}`, { status: response.status });

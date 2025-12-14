@@ -12,6 +12,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
+import "dotenv/config";
 
 const EmergingThreatSchema = z.object({
   technology: z.string().describe("The specific technology, product category, or programming language predicted to be a threat vector."),
@@ -27,6 +28,7 @@ const PredictiveAnalysisOutputSchema = z.object({
   overallOutlook: z.string().describe("A brief, high-level narrative (2-3 sentences) summarizing the security outlook for the next 6-12 months based on the data."),
   emergingThreats: z.array(EmergingThreatSchema).describe("A list of 2-3 product categories or technologies that are likely to see an increase in vulnerabilities."),
   cweHotspots: z.array(CweHotspotSchema).describe("A list of 2-3 CWEs that are becoming more prevalent or are predicted to be hotspots."),
+  error: z.string().optional(),
 });
 export type PredictiveAnalysisOutput = z.infer<typeof PredictiveAnalysisOutputSchema>;
 
@@ -68,19 +70,24 @@ const generatePredictiveAnalysisFlow = ai.defineFlow(
     } catch (error) {
         console.error("AI Predictive Analysis failed:", error);
         if (error instanceof Error && (error.message.includes('429') || error.message.includes('503'))) {
-            throw new Error('The AI model is currently overloaded due to rate limits. Please try again in a moment.');
+            return { error: 'The AI model is currently overloaded. Please try again in a moment.', overallOutlook: '', emergingThreats: [], cweHotspots: [] };
         }
-        throw new Error('An unexpected AI error occurred during predictive analysis.');
+        return { error: 'An unexpected AI error occurred during predictive analysis.', overallOutlook: '', emergingThreats: [], cweHotspots: [] };
     }
   }
 );
 
 export async function generatePredictiveAnalysis(): Promise<PredictiveAnalysisOutput> {
+  const NVD_API_KEY = process.env.NVD_API_KEY;
+  if (!NVD_API_KEY) {
+      return { error: 'NVD API key is not configured.', overallOutlook: '', emergingThreats: [], cweHotspots: [] };
+  }
+  
   // Fetch a larger dataset for more meaningful trend analysis
   const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
-  const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
+  const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
   if (!response.ok) {
-      throw new Error(`Failed to fetch historical data from NVD for analysis. Status: ${response.status}`);
+      return { error: `Failed to fetch historical data from NVD. Status: ${response.status}`, overallOutlook: '', emergingThreats: [], cweHotspots: [] };
   }
 
   const data = await response.json();

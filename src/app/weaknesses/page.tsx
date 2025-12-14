@@ -4,12 +4,13 @@ import type { CVE } from '@/types/cve';
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { WeaknessesClientPage, CweSummary } from '@/components/weaknesses/client-page';
+import "dotenv/config";
 
 
 async function getCveData(): Promise<{ summaries: CweSummary[], error: string | null }> {
     try {
         const API_KEY = process.env.NVD_API_KEY;
-        if (!API_KEY || API_KEY === 'YOUR_API_KEY_HERE') {
+        if (!API_KEY) {
             throw new Error('The NVD_API_KEY is missing or invalid. Please add it to your .env file to use the app.');
         }
 

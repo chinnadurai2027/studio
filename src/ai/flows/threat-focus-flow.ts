@@ -13,6 +13,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
+import "dotenv/config";
 
 
 const ThreatFocusInputSchema = z.object({
@@ -29,20 +30,24 @@ const PrioritizedCveSchema = z.object({
 const ThreatFocusOutputSchema = z.object({
   analysisSummary: z.string().describe("A high-level summary of the threat landscape for the specified technologies."),
   prioritizedCves: z.array(PrioritizedCveSchema).describe("An array of the top 3-5 most critical CVEs prioritized for the user's stack."),
+  error: z.string().optional(),
 });
 export type ThreatFocusOutput = z.infer<typeof ThreatFocusOutputSchema>;
 
-async function findRelevantCves(technologies: string[]): Promise<CVE[]> {
+async function findRelevantCves(technologies: string[]): Promise<CVE[] | {error: string}> {
+    const NVD_API_KEY = process.env.NVD_API_KEY;
+    if (!NVD_API_KEY) {
+        return { error: 'NVD API key is not configured.' };
+    }
     if (technologies.length === 0) return [];
 
     // NVD API doesn't allow searching by product directly.
     // We will fetch recent CVEs and filter them.
-    // This is a limitation of the live API model vs. a synced database.
     const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=1000`;
     
-    const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
+    const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
     if (!response.ok) {
-        throw new Error(`Failed to fetch data from NVD API. Status: ${response.status}`);
+        return { error: `Failed to fetch data from NVD API. Status: ${response.status}` };
     }
     const data = await response.json();
     const allCves = (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
@@ -86,7 +91,12 @@ const generateThreatFocusFlow = ai.defineFlow(
     outputSchema: ThreatFocusOutputSchema,
   },
   async (input) => {
-    const relevantCves = await findRelevantCves(input.technologies);
+    const relevantCvesResult = await findRelevantCves(input.technologies);
+
+    if ('error' in relevantCvesResult) {
+        return { error: relevantCvesResult.error, analysisSummary: '', prioritizedCves: [] };
+    }
+    const relevantCves = relevantCvesResult;
 
     if (relevantCves.length === 0) {
       return {
@@ -103,12 +113,20 @@ const generateThreatFocusFlow = ai.defineFlow(
         affectedProducts: cve.affectedProducts,
     })), null, 2);
 
-    const { output } = await threatFocusPrompt({
-        techStack: input.technologies.join(', '),
-        cveData: cveDataString,
-    });
-    
-    return output!;
+    try {
+        const { output } = await threatFocusPrompt({
+            techStack: input.technologies.join(', '),
+            cveData: cveDataString,
+        });
+        return output!;
+    } catch (error) {
+        console.error("AI Threat Focus generation failed:", error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        if (errorMessage.includes('429') || errorMessage.includes('503')) {
+            return { error: 'The AI model is currently overloaded. Please try again later.', analysisSummary: '', prioritizedCves: [] };
+        }
+        return { error: `An unexpected AI error occurred: ${errorMessage}`, analysisSummary: '', prioritizedCves: [] };
+    }
   }
 );
 

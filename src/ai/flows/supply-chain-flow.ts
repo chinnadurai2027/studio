@@ -13,6 +13,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { transformNvdToCve } from '@/lib/utils';
+import "dotenv/config";
 
 const SupplyChainInputSchema = z.object({
   packageJsonContent: z.string().describe("The string content of a package.json file."),
@@ -31,21 +32,27 @@ const SupplyChainOutputSchema = z.object({
   riskSummary: z.string().describe("A high-level overview of the dependency risk posture, including the number of vulnerable packages found."),
   vulnerableDependencies: z.array(VulnerableDependencySchema).describe("A list of all identified vulnerable dependencies and the specific CVE affecting them."),
   remediationPriority: z.string().describe("A brief recommendation on which packages to prioritize for updates or replacement based on risk."),
+  error: z.string().optional(),
 });
 export type SupplyChainOutput = z.infer<typeof SupplyChainOutputSchema>;
 
 
 // Helper function to find vulnerabilities in dependencies
-async function findVulnerabilitiesForDependencies(dependencies: { [key: string]: string }): Promise<VulnerableDependencySchema[]> {
+async function findVulnerabilitiesForDependencies(dependencies: { [key: string]: string }): Promise<VulnerableDependencySchema[] | {error: string}> {
+  const NVD_API_KEY = process.env.NVD_API_KEY;
+  if (!NVD_API_KEY) {
+      return { error: 'NVD API key is not configured.' };
+  }
+
   const dependencyNames = Object.keys(dependencies);
   if (dependencyNames.length === 0) return [];
   
   // The NVD API doesn't support bulk lookup by product name.
   // We fetch a large number of recent CVEs and filter locally. This is a workaround.
   const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?resultsPerPage=2000`;
-  const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
+  const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
   if (!response.ok) {
-    throw new Error(`Failed to fetch CVE data from NVD API for dependency scanning. Status: ${response.status}`);
+    return {error: `Failed to fetch CVE data from NVD API. Status: ${response.status}`};
   }
 
   const data = await response.json();
@@ -111,7 +118,13 @@ const analyzeDependenciesFlow = ai.defineFlow(
       const packageJson = JSON.parse(packageJsonContent);
       const dependencies = { ...packageJson.dependencies, ...packageJson.devDependencies };
       
-      const vulnerableDeps = await findVulnerabilitiesForDependencies(dependencies);
+      const vulnerableDepsResult = await findVulnerabilitiesForDependencies(dependencies);
+
+      if ('error' in vulnerableDepsResult) {
+          return { error: vulnerableDepsResult.error, riskSummary: '', vulnerableDependencies: [], remediationPriority: '' };
+      }
+      const vulnerableDeps = vulnerableDepsResult;
+
 
       if (vulnerableDeps.length === 0) {
         return {
@@ -132,12 +145,11 @@ const analyzeDependenciesFlow = ai.defineFlow(
 
     } catch (error) {
       if (error instanceof SyntaxError) {
-        throw new Error("Invalid package.json content. Please provide valid JSON.");
+        return { error: "Invalid package.json content. Please provide valid JSON.", riskSummary: '', vulnerableDependencies: [], remediationPriority: '' };
       }
       console.error("Error in supply chain flow:", error);
-      // Pass a more specific error message up to the client
       const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred during dependency analysis.";
-      throw new Error(errorMessage);
+      return { error: errorMessage, riskSummary: '', vulnerableDependencies: [], remediationPriority: '' };
     }
   }
 );

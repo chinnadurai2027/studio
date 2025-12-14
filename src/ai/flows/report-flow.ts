@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { CVE } from '@/types/cve';
 import { format, parseISO } from 'date-fns';
 import { transformNvdToCve } from '@/lib/utils';
+import "dotenv/config";
 
 const GenerateReportInputSchema = z.object({
   startDate: z.string().describe("The start date for the report in 'yyyy-MM-dd' format."),
@@ -24,17 +25,23 @@ export type GenerateReportInput = z.infer<typeof GenerateReportInputSchema>;
 const GenerateReportOutputSchema = z.object({
   executiveSummary: z.string().describe("A high-level executive summary of the vulnerability landscape during the specified period."),
   keyFindings: z.array(z.string()).describe("A list of key findings, highlighting the most critical vulnerabilities or trends."),
+  error: z.string().optional(),
 });
 export type GenerateReportOutput = z.infer<typeof GenerateReportOutputSchema>;
 
-async function getCvesForDateRange(startDate: string, endDate: string): Promise<CVE[]> {
+async function getCvesForDateRange(startDate: string, endDate: string): Promise<CVE[] | {error: string}> {
+    const NVD_API_KEY = process.env.NVD_API_KEY;
+    if (!NVD_API_KEY) {
+        return { error: 'NVD API key is not configured.' };
+    }
+    
     const pubStartDate = new Date(startDate + 'T00:00:00.000Z').toISOString();
     const pubEndDate = new Date(endDate + 'T23:59:59.999Z').toISOString();
     const url = `https://services.nvd.nist.gov/rest/json/cves/2.0?pubStartDate=${pubStartDate}&pubEndDate=${pubEndDate}&resultsPerPage=2000`;
     
-    const response = await fetch(url, { headers: { 'apiKey': process.env.NVD_API_KEY! } });
+    const response = await fetch(url, { headers: { 'apiKey': NVD_API_KEY } });
     if (!response.ok) {
-        throw new Error(`Failed to fetch data from NVD API. Status: ${response.status}`);
+        return { error: `Failed to fetch data from NVD API. Status: ${response.status}` };
     }
     const data = await response.json();
     return (data.vulnerabilities || []).map((v: any) => transformNvdToCve(v)).filter(Boolean) as CVE[];
@@ -65,7 +72,12 @@ const generateReportFlow = ai.defineFlow(
     outputSchema: GenerateReportOutputSchema,
   },
   async (input) => {
-    const cves = await getCvesForDateRange(input.startDate, input.endDate);
+    const cvesResult = await getCvesForDateRange(input.startDate, input.endDate);
+
+    if ('error' in cvesResult) {
+        return { error: cvesResult.error, executiveSummary: '', keyFindings: [] };
+    }
+    const cves = cvesResult;
 
     if (cves.length === 0) {
       return {
@@ -84,13 +96,22 @@ const generateReportFlow = ai.defineFlow(
         product: cve.affectedProducts[0] || 'N/A',
     })), null, 2);
 
-    const { output } = await reportPrompt({
-        cveData: cveDataString,
-        startDate: format(parseISO(input.startDate), "MMMM do, yyyy"),
-        endDate: format(parseISO(input.endDate), "MMMM do, yyyy"),
-    });
-    
-    return output!;
+    try {
+        const { output } = await reportPrompt({
+            cveData: cveDataString,
+            startDate: format(parseISO(input.startDate), "MMMM do, yyyy"),
+            endDate: format(parseISO(input.endDate), "MMMM do, yyyy"),
+        });
+        
+        return output!;
+    } catch (error) {
+        console.error("AI Report generation failed:", error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        if (errorMessage.includes('429') || errorMessage.includes('503')) {
+            return { error: 'The AI model is currently overloaded. Please try again later.', executiveSummary: '', keyFindings: [] };
+        }
+        return { error: `An unexpected AI error occurred: ${errorMessage}`, executiveSummary: '', keyFindings: [] };
+    }
   }
 );
 
