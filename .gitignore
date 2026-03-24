@@ -34,3 +34,5 @@ yarn-error.log*
 .genkit/cache/
 .genkit/log/
 genkit.log
+service-account.json
+.env
